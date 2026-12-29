@@ -56,12 +56,12 @@ class NestedSchemaMapTest {
     void aNestedMapsValueHoldsItsMembersByTheirOwnNames() {
         TsonSchema schema = tson().resolve(GEO);
         Namespace<?> geo = assertInstanceOf(Namespace.class,
-                assertInstanceOf(ValueEntry.class, schema.entries().get("geo")).value());
+                assertInstanceOf(ValueEntry.class, schema.value("geo")).value());
         assertEquals(List.of("address", "location", "inner"), List.copyOf(geo.keySet()));
-        assertSame(schema.entries().get("geo.address"), geo.get("address"));
+        assertSame(schema.value("geo.address"), geo.get("address"));
         Namespace<?> inner = assertInstanceOf(Namespace.class,
                 assertInstanceOf(ValueEntry.class, geo.get("inner")).value());
-        assertSame(schema.entries().get("geo.inner.deep"), inner.get("deep"));
+        assertSame(schema.value("geo.inner.deep"), inner.get("deep"));
     }
 
     /** Resolved output writes a member inside its map, never under its path at the root. */
@@ -70,7 +70,7 @@ class NestedSchemaMapTest {
         Tson tson = tson();
         TsonSchema schema = tson.resolve(GEO);
         Map<String, Top> own = new LinkedHashMap<>();
-        schema.entries().forEach((name, value) -> {
+        schema.asSchemaValue().forEach((name, value) -> {
             if (name.startsWith("geo") || name.equals("place")) {
                 own.put(name, value);
             }

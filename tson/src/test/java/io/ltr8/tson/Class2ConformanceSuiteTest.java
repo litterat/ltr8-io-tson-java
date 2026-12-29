@@ -284,7 +284,7 @@ class Class2ConformanceSuiteTest {
     }
 
     private static void assertLinkedNamespaceMatches(RecordValue expected, TsonSchema linked) {
-        var entries = linked.entries();
+        var entries = linked.asSchemaValue();
 
         if (hasField(expected, "binds")) {
             var bound = new TreeSet<>(entries.keySet());

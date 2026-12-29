@@ -14,7 +14,7 @@ import java.util.Optional;
 /**
  * net.tn's {@code net.ipv6_type} constructor (IPv6 address constraint vocabulary, RFC 4291) --
  * {@link Ipv4Type}'s exact IPv6 counterpart, same shape, different RFC citation, each list entry a {@code
- * cidr6}. Pure constraint values, no parsing/validation behavior -- {@code Ipv6Parser} does
+ * cidr6}. Pure constraint values, no parsing/validation behavior -- {@code Ipv6TypeConstructor}'s atom does
  * the actual reading/writing. See {@link Cidr4Type}'s own Javadoc for why {@code spec} is a flat {@link String}
  * and why {@code within} is an {@link Optional} and {@code excluding} a bare list.
  */

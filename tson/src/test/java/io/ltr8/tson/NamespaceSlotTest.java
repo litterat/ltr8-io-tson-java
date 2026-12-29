@@ -47,14 +47,14 @@ class NamespaceSlotTest {
     }
 
     private static RecordBody person(Tson tson) {
-        return assertInstanceOf(RecordBody.class, tson.resolve(SCHEMA).entries().get("person"));
+        return assertInstanceOf(RecordBody.class, tson.resolve(SCHEMA).value("person"));
     }
 
     @Test
     void theSchemaMapIsANamespaceValueAndARecordsFieldsAnOrderedMap() {
         TsonSchema schema = tson().resolve(SCHEMA);
         assertEquals(KernelNames.SCHEMA, schema.entries().type());
-        RecordBody person = assertInstanceOf(RecordBody.class, schema.entries().get("person"));
+        RecordBody person = assertInstanceOf(RecordBody.class, schema.value("person"));
         assertEquals(List.of("name", "age", "nick"), List.copyOf(person.fields().keySet()));
     }
 

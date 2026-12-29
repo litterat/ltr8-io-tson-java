@@ -1,6 +1,5 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.tson.schema.atom.AtomFamily;
 import io.ltr8.tson.json.stream.JsonEvent;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
@@ -10,6 +9,8 @@ import io.ltr8.tson.schema.meta.MapBody;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.TupleBody;
 import io.ltr8.tson.schema.meta.Top;
+
+import io.ltr8.unicode.identifier.Normalization;
 
 import java.util.Optional;
 
@@ -21,15 +22,14 @@ import java.util.Optional;
  * JSON has six value kinds and the type system five classes; the null kind carries no class at all -- it is
  * the void sentinel (§7), spent before any class question arises -- and the remaining five map one-to-one.
  *
- * <p><b>A type with no class needs no verdict.</b> {@code rational} and {@code complex} (both strings, but
- * §5.4 gives them no class), {@code value} and {@code void}, a nested choice and the {@code declared_type} instances all
- * answer empty -- and a choice containing one is not disjoint ([TSON-SCHEMA] §5.4), so §8.2's untagged route never
- * consults them. So do §5.4's two straddling kinds: an approximate atom whose {@code allow_nan} or
- * {@code allow_infinity} is true, whose special values are JSON strings (§5.4), and a map whose key type takes the
- * pairs form (§6.4), a JSON array. Every classed type is therefore class-stable (§8.3): each of its values arrives
- * as its own class's kind.
+ * <p><b>A type with no class needs no verdict.</b> {@code value} and {@code void}, a nested choice, the {@code
+ * declared_type} instances, an atom carried as a number or a string (every approximate atom, whose special values and
+ * hex-floats are JSON strings, §5.4) and a map whose key type takes the
+ * pairs form (§6.4), a JSON array, all answer empty -- and a choice containing one is not disjoint ([TSON-SCHEMA]
+ * §5.4), so §8.2's untagged route never consults them. Every classed type is therefore class-stable (§8.3): each of
+ * its values arrives as its own class's kind.
  *
- * <p><b>The derivation itself is the type system's.</b> An atom's class is its family's, from the vocabulary of the
+ * <p><b>The derivation itself is the type system's.</b> An atom's class is its carriage's, from the vocabulary of the
  * registry holding the schema, which the TSON reader asks too; the rest is shared with the TSON reader by
  * duplication, not by a common class: {@code tson-compiler} keeps its own in an unexported package. The two must
  * agree, and the cross-encoding parity test is what holds them to it -- a choice that dispatches one way in text and
@@ -72,14 +72,15 @@ enum DiscriminationClass {
     }
 
     /**
-     * An atom family's class, where the family holds every untagged value of {@code atom} to one: a number-carried
-     * family's is NUMBER and a string-carried one's STRING (§5.6). A body no family declares, {@code void} among them,
-     * has none.
+     * An atom's class, its carriage's: only an atom whose every value is carried alike has one. A body no constructor
+     * builds, {@code void} among them, has none.
      */
     private static Optional<DiscriminationClass> ofAtom(TsonSchema linked, Atom atom) {
-        return linked.registry().atoms().familyOf(atom)
-                .filter(family -> family.classStableFor(atom))
-                .map(family -> family.form() == AtomFamily.Form.STRING ? STRING : NUMBER);
+        return linked.compiledAtoms().atom(atom, Normalization.NONE).flatMap(runtime -> switch (runtime.carriage()) {
+            case NUMBER -> Optional.of(NUMBER);
+            case STRING -> Optional.of(STRING);
+            case NUMBER_OR_STRING, ANY -> Optional.empty();
+        });
     }
 
     /**

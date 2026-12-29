@@ -1,9 +1,8 @@
 package io.ltr8.tson.schema;
 
-import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
-import io.ltr8.tson.base.SourcePosition;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.ApplyBody;
 import io.ltr8.tson.schema.meta.Completion;
@@ -18,8 +17,6 @@ import io.ltr8.tson.schema.meta.TypeChain;
 import io.ltr8.unicode.identifier.Normalization;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -53,9 +50,10 @@ import java.util.Set;
  * assembled by hand, the kernel's bootstrap form, a combination of imports. A fact of this schema rather than an
  * entry in a map beside it, because a map can lose an entry and a lost entry verifies nothing.
  *
- * <p><b>{@code entries}</b> is a value of {@value KernelNames#SCHEMA} with each key's annotations, and {@code facts}
- * what each entry's value cannot hold ({@link EntryFacts}), an import's as its own schema recorded them. A schema map
- * nested as an entry keys its members under their paths, the map's own value kept in step ({@link SchemaPaths}).
+ * <p><b>{@code entries}</b> holds each declaration as an {@link Entry}: its value, and what the value's Java shape
+ * cannot hold -- where and how it was written, the schema that declared it, and what linking derived for its readers --
+ * an import's as its own schema recorded them. A schema map nested as an entry keys its members under their paths,
+ * the map's own value kept in step ({@link SchemaPaths}). Key annotations are the namespace's, on each key.
  *
  * <p><b>{@code bootstrap}</b> is {@code true} only for the kernel's pre-loaded form ([TSON-SCHEMA] §3.4), which the
  * registry refuses. A stored flag rather than a check of the identity: the kernel's identity is then only ever
@@ -63,49 +61,33 @@ import java.util.Set;
  * flag, unlike linked-ness, because it is true of one object only, and a type would only relocate it. Linked against
  * nothing, its {@code registry} is an empty one of its own.
  *
- * <p><b>{@code restatements}</b> holds, per entry, the fields restated over a source its closed chain does not reach
- * ({@link Restatement}): an importer's resolution takes them with the entries, so a parametric record's reach each
- * schema that applies it.
- *
- * <p><b>{@code entryOrigins} is the first fact only linking establishes.</b> Merging an {@code !!import} flattens
+ * <p><b>An entry's origin is the first fact only linking establishes.</b> Merging an {@code !!import} flattens
  * another schema's entries into this one's, which is what makes every reference resolvable in one namespace -- and
  * also what erases which document each entry was written in. A diagnostic against an imported entry needs that back:
  * {@code /int32} at line 110 is numeric.tn's, not the four-line schema a document named, and pairing the pointer with
- * the importing schema's identity would send a consumer to the wrong file. So the map is name -&gt; the canonical
- * identity ([TSON-DATA] §2.2.1) of the schema that declared it, populated as the merge happens and carried
- * transitively (an entry reached through two levels of import keeps its original author, not the intermediary). It
- * is no fact of an entry's value -- no constructor's record has such a field, and {@code facts} hold what one entry
- * is, not where a merge found it.
+ * the importing schema's identity would send a consumer to the wrong file. So each entry carries the canonical
+ * identity ([TSON-DATA] §2.2.1) of the schema that declared it, recorded as the merge happens and carried transitively
+ * (an entry reached through two levels of import keeps its original author, not the intermediary).
  *
- * <p><b>{@code enumForms} is the second</b>: each enum whose name type's {@code normalization} is not {@code NONE}
- * ([TSON-SCHEMA] §5.5), with that form, which its readers match members in -- the kernel's {@code meta.identifier} is
- * NFC, a schema's own case-folding identifier {@code NFKC_CASEFOLD}. An enum not listed matches its members as
- * written. No reader can derive it: a {@code name_type} the enum's constructor pinned names an entry of the
- * closure, which a resolved document does not hold and which linking is the last phase to see.
- * Like {@code entryOrigins} it is carried through {@code !!import}, each enum judged in the schema that declared it.
- *
- * <p><b>{@code nameTypes} is the third</b>, for the same reason: each record that states a {@code name_type}
- * ([TSON-SCHEMA] §5.2), with the value that type resolves to, by which its readers judge the field names a document
- * writes. A record not listed has identifiers for field names.
+ * <p><b>An enum's form and a record's name type are the second and third</b> ({@link Entry#enumForm}, {@link
+ * Entry#nameType}). No reader can derive them: a {@code name_type} the constructor pinned names an entry of the
+ * closure, which a resolved document does not hold and which linking is the last phase to see. Each is carried
+ * through {@code !!import}, judged in the schema that declared it.
  */
 public final class TsonSchema {
 
     private final String id;
     private final List<String> imports;
-    private final Namespace<Top> entries;
+    private final Namespace<Entry> entries;
     private final boolean bootstrap;
-    private final Map<String, EntryFacts> facts;
-    private final Map<String, List<Restatement>> restatements;
-    private final Map<String, String> entryOrigins;
-    private final Map<String, Normalization> enumForms;
-    private final Map<String, Top> nameTypes;
     private final TsonSchemaRegistry registry;
     private final Optional<String> contentHash;
+    private final CompiledAtoms atoms;
+    // Derived from entries, so a race builds two equal values and keeps either.
+    private Namespace<Top> schemaValue;
 
-    public TsonSchema(String id, List<String> imports, Namespace<Top> entries, boolean bootstrap,
-                      Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
-                      Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
-                      Map<String, Top> nameTypes, TsonSchemaRegistry registry, Optional<String> contentHash) {
+    public TsonSchema(String id, List<String> imports, Namespace<Entry> entries, boolean bootstrap,
+                      TsonSchemaRegistry registry, Optional<String> contentHash) {
         Objects.requireNonNull(id, "!!id is required");
         Objects.requireNonNull(registry, "registry");
         Objects.requireNonNull(contentHash, "contentHash");
@@ -114,50 +96,36 @@ public final class TsonSchema {
             throw new IllegalArgumentException("a schema's entries are a value of '" + KernelNames.SCHEMA
                     + "', not of '" + entries.type() + "'");
         }
-        Map<String, EntryFacts> kept = new LinkedHashMap<>();
-        facts.forEach((name, fact) -> {
-            if (!fact.isEmpty()) {
-                kept.put(name, fact);
-            }
-        });
-        Map<String, List<Restatement>> restated = new LinkedHashMap<>();
-        restatements.forEach((name, fields) -> restated.put(name, List.copyOf(fields)));
-        this(registry, id, List.copyOf(imports), SchemaPaths.synced(entries), bootstrap,
-                Collections.unmodifiableMap(kept), Collections.unmodifiableMap(restated), Map.copyOf(entryOrigins),
-                Map.copyOf(enumForms), Map.copyOf(nameTypes), contentHash);
+        this(registry, id, List.copyOf(imports), SchemaPaths.syncedEntries(entries), bootstrap, contentHash,
+                new CompiledAtoms(registry.atoms()));
     }
 
     /** Takes each value as the public constructor normalises it, and checks nothing. */
-    private TsonSchema(TsonSchemaRegistry registry, String id, List<String> imports, Namespace<Top> entries,
-                       boolean bootstrap, Map<String, EntryFacts> facts, Map<String, List<Restatement>> restatements,
-                       Map<String, String> entryOrigins, Map<String, Normalization> enumForms,
-                       Map<String, Top> nameTypes, Optional<String> contentHash) {
+    private TsonSchema(TsonSchemaRegistry registry, String id, List<String> imports, Namespace<Entry> entries,
+                       boolean bootstrap, Optional<String> contentHash, CompiledAtoms atoms) {
         this.id = id;
         this.imports = imports;
         this.entries = entries;
         this.bootstrap = bootstrap;
-        this.facts = facts;
-        this.restatements = restatements;
-        this.entryOrigins = entryOrigins;
-        this.enumForms = enumForms;
-        this.nameTypes = nameTypes;
         this.registry = registry;
         this.contentHash = contentHash;
-    }
-
-    /** This schema as {@code fork} holds it: every field shared, its {@code registry} the fork. */
-    TsonSchema heldBy(TsonSchemaRegistry fork) {
-        return new TsonSchema(fork, id, imports, entries, bootstrap, facts, restatements, entryOrigins, enumForms,
-                nameTypes, contentHash);
+        this.atoms = atoms;
     }
 
     /**
-     * A schema assembled by hand in {@code registry}, every one of whose entries is its own: no facts, no
-     * restatements, no fact of a link, not the kernel's bootstrap, and no content hash.
+     * This schema as {@code fork} holds it: every field shared, its {@code registry} the fork. The compiled atoms are
+     * among them, since a fork reads in its base's vocabulary.
+     */
+    TsonSchema heldBy(TsonSchemaRegistry fork) {
+        return new TsonSchema(fork, id, imports, entries, bootstrap, contentHash, atoms);
+    }
+
+    /**
+     * A schema assembled by hand in {@code registry}, every one of whose entries is its own ({@link Entry#of}): not the
+     * kernel's bootstrap, and no content hash.
      */
     public TsonSchema(String id, List<String> imports, Map<String, Top> entries, TsonSchemaRegistry registry) {
-        this(id, imports, new Namespace<>(KernelNames.SCHEMA, AnnotatedMap.of(entries)), false, Map.of(), Map.of(),
-                Map.of(), Map.of(), Map.of(), registry, Optional.empty());
+        this(id, imports, Entry.namespaceOf(entries), false, registry, Optional.empty());
     }
 
     public String id() {
@@ -168,36 +136,47 @@ public final class TsonSchema {
         return imports;
     }
 
-    public Namespace<Top> entries() {
+    public Namespace<Entry> entries() {
         return entries;
+    }
+
+    /** The entry {@code name} denotes in this namespace, as written: no alias hop followed. */
+    public Optional<Entry> entry(String name) {
+        return Optional.ofNullable(entries.get(name));
+    }
+
+    /**
+     * The entries as a value of {@value KernelNames#SCHEMA}: each value under its key, with the key's annotations, as
+     * resolved output writes the map. Built on the first ask.
+     */
+    public Namespace<Top> asSchemaValue() {
+        Namespace<Top> value = schemaValue;
+        if (value == null) {
+            schemaValue = value = entries.mapValues(Entry::value);
+        }
+        return value;
+    }
+
+    /** {@code name}'s value, {@code null} where this namespace has no such entry. */
+    public Top value(String name) {
+        Entry entry = entries.get(name);
+        return entry == null ? null : entry.value();
     }
 
     public boolean bootstrap() {
         return bootstrap;
     }
 
-    public Map<String, EntryFacts> facts() {
-        return facts;
-    }
-
-    public Map<String, List<Restatement>> restatements() {
-        return restatements;
-    }
-
-    public Map<String, String> entryOrigins() {
-        return entryOrigins;
-    }
-
-    public Map<String, Normalization> enumForms() {
-        return enumForms;
-    }
-
-    public Map<String, Top> nameTypes() {
-        return nameTypes;
-    }
-
     public TsonSchemaRegistry registry() {
         return registry;
+    }
+
+    /**
+     * The atom each of this schema's bodies is, compiled in its registry's vocabulary on the first ask and held for as
+     * long as the schema is.
+     */
+    public CompiledAtoms compiledAtoms() {
+        return atoms;
     }
 
     public Optional<String> contentHash() {
@@ -222,19 +201,6 @@ public final class TsonSchema {
         reference.verify(contentHash);
     }
 
-    /** {@code name}'s facts, {@link EntryFacts#NONE} for an entry with none or a name this schema lacks. */
-    public EntryFacts factsOf(String name) {
-        return facts.getOrDefault(name, EntryFacts.NONE);
-    }
-
-    /**
-     * Where {@code name} was declared -- absent where no source text was read: the kernel's bootstrap entries, a
-     * resolved form read as data, a hand-built schema.
-     */
-    public Optional<SourcePosition> positionOf(String name) {
-        return factsOf(name).position();
-    }
-
     /**
      * The application {@code name} is the instantiation of ([TSON-SCHEMA] §8.2): the {@code @meta.application} its key
      * carries. Empty for an entry that closes none, a construction among them.
@@ -249,16 +215,6 @@ public final class TsonSchema {
      */
     public Optional<Completion> completionOf(String name) {
         return entries.getAnnotations(name).value(KernelNames.COMPLETION, Completion.class);
-    }
-
-    /**
-     * The constructor {@code name}'s value applies: the one its facts record, and otherwise the one its Java class is
-     * the body of ({@link EntryFacts#constructorOf(Top)}).
-     */
-    public Optional<String> constructorOf(String name) {
-        Top value = entries.get(name);
-        return factsOf(name).constructor()
-                .or(() -> value == null ? Optional.empty() : Optional.of(EntryFacts.constructorOf(value)));
     }
 
     /**
@@ -291,7 +247,7 @@ public final class TsonSchema {
      * per value.
      */
     public Optional<ExternTarget> externTarget(String name) {
-        return entries().get(name) instanceof Extern extern ? ExternTarget.of(extern, registry)
+        return value(name) instanceof Extern extern ? ExternTarget.of(extern, registry)
                 : Optional.empty();
     }
 
@@ -309,7 +265,7 @@ public final class TsonSchema {
      * namespace, an extern not followed.
      */
     public String terminal(String name) {
-        return Alias.terminal(name, entries()::get);
+        return Alias.terminal(name, this::value);
     }
 
     /**
@@ -346,9 +302,9 @@ public final class TsonSchema {
             return List.of(new EntryKey(declaringIdentity(entry), entry));
         }
         List<EntryKey> candidates = new ArrayList<>();
-        if (positionOf(entry).isEmpty()) {
+        if (entries.get(entry).position().isEmpty()) {
             entries().forEach((written, definition) -> {
-                if (definition instanceof Alias && terminal(written).equals(entry)) {
+                if (definition.value() instanceof Alias && terminal(written).equals(entry)) {
                     candidates.add(new EntryKey(declaringIdentity(written), written));
                 }
             });
@@ -359,14 +315,20 @@ public final class TsonSchema {
         return List.copyOf(candidates);
     }
 
-    /** The form enum {@code entryName} matches its members in -- {@code NONE} for one {@link #enumForms} omits. */
+    /**
+     * The form enum {@code entryName} matches its members in ({@link Entry#enumForm}) -- {@code NONE} for a name that
+     * is no entry, a type written in place.
+     */
     public Normalization enumForm(String entryName) {
-        return enumForms.getOrDefault(entryName, Normalization.NONE);
+        return entry(entryName).map(Entry::enumForm).orElse(Normalization.NONE);
     }
 
-    /** What record {@code entryName}'s field names are judged by -- empty for one {@link #nameTypes} omits. */
+    /**
+     * What record {@code entryName}'s field names are judged by ({@link Entry#nameType}) -- empty for a name that is
+     * no entry.
+     */
     public Optional<Top> nameType(String entryName) {
-        return Optional.ofNullable(nameTypes.get(entryName));
+        return entry(entryName).flatMap(Entry::nameType);
     }
 
     /**
@@ -379,7 +341,7 @@ public final class TsonSchema {
         if (entries().containsKey(name) || !(definition instanceof RecordBody record)) {
             return nameType(name);
         }
-        return record.nameType().map(stated -> entries().get(terminal(stated)));
+        return record.nameType().map(stated -> value(terminal(stated)));
     }
 
     /** {@link #nameForm(String)} for the record a reader is built for under {@code name} ({@link #nameType(String,
@@ -393,15 +355,15 @@ public final class TsonSchema {
      * as the map it describes -- or empty for any other entry.
      */
     public Optional<NamespaceBody> namespace(String entryName) {
-        return entries().get(entryName) instanceof NamespaceBody namespace ? Optional.of(namespace)
+        return value(entryName) instanceof NamespaceBody namespace ? Optional.of(namespace)
                 : Optional.empty();
     }
 
     /**
      * The form record {@code entryName}'s field names are matched in: its name type's {@code normalization}
      * ([TSON-SCHEMA] §5.5), so a document's name and a declared one that are one value of the type are one field --
-     * the equality the linker judged the declared names distinct under. {@code NFC} for one {@link #nameTypes}
-     * omits, the kernel's {@code meta.identifier} being NFC; no form compares lower than NFC.
+     * the equality the linker judged the declared names distinct under. {@code NFC} for one with no name type, the
+     * kernel's {@code meta.identifier} being NFC; no form compares lower than NFC.
      */
     public Normalization nameForm(String entryName) {
         return nameForm(nameType(entryName));
@@ -421,7 +383,7 @@ public final class TsonSchema {
      * never merged in from anywhere else.
      */
     public String originOf(String entryName) {
-        return entryOrigins.getOrDefault(entryName, id());
+        return entry(entryName).flatMap(Entry::origin).orElse(id());
     }
 
     /**
@@ -430,8 +392,7 @@ public final class TsonSchema {
      * imported entry's origin is recorded canonical, and this schema's own entries are its {@link #identity()}.
      */
     public String declaringIdentity(String entryName) {
-        String recorded = entryOrigins.get(entryName);
-        return recorded != null ? recorded : identity();
+        return entry(entryName).flatMap(Entry::origin).orElseGet(this::identity);
     }
 
     /**
@@ -477,20 +438,20 @@ public final class TsonSchema {
      * record} is open work of its own.
      */
     public Optional<String> composedOver(String name) {
-        if (!(entries().get(name) instanceof RecordBody record) || record.isParametric()
+        if (!(value(name) instanceof RecordBody record) || record.isParametric()
                 || !isConstructor(name, record)) {
             return Optional.empty();
         }
         Set<String> supertypes = terminals(TypeChain.supertypesOf(record));
         List<String> direct = supertypes.stream()
                 .filter(supertype -> supertypes.stream().noneMatch(other -> !other.equals(supertype)
-                        && terminals(TypeChain.supertypesOf(entries().get(other))).contains(supertype)))
+                        && terminals(TypeChain.supertypesOf(value(other))).contains(supertype)))
                 .toList();
         if (direct.size() != 1) {
             return Optional.empty();
         }
         String parentName = direct.getFirst();
-        if (!(entries().get(parentName) instanceof RecordBody parent)
+        if (!(value(parentName) instanceof RecordBody parent)
                 || parent.extension() == RecordExtensionType.ABSTRACT
                 || !TypeChain.supertypesOf(parent).contains(KernelNames.of("type")) || !isKernel(KernelNames.of("type"))
                 || parentName.equals(KernelNames.of("record")) && isKernel(parentName)

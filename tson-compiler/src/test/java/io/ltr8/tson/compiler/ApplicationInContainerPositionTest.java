@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.schema.Entry;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
@@ -77,14 +78,14 @@ class ApplicationInContainerPositionTest {
      */
     private static List<String> unpositioned(TsonCompiledSchema compiled) {
         String own = io.ltr8.tson.base.SchemaReference.parse(compiled.schema().id()).identity();
-        return compiled.schema().entries().entrySet().stream()
-                .filter(e -> compiled.schema().positionOf(e.getKey()).isEmpty())
+        return compiled.schema().asSchemaValue().entrySet().stream()
+                .filter(e -> compiled.schema().entry(e.getKey()).flatMap(Entry::position).isEmpty())
                 .filter(e -> compiled.schema().originOf(e.getKey()).equals(own))
                 .map(java.util.Map.Entry::getKey).sorted().toList();
     }
 
     private static Top entry(TsonCompiledSchema compiled, String name) {
-        return compiled.schema().entries().get(name);
+        return compiled.schema().value(name);
     }
 
     // ── A recursive parametric record: the knot tied through a construction ──────────
@@ -115,7 +116,7 @@ class ApplicationInContainerPositionTest {
         TsonCompiledSchema compiled = compile("""
                   tree => <T> { value: T  children?: [tree<T>] }""");
 
-        RecordBody tree = assertInstanceOf(RecordBody.class, compiled.schema().entries().get("tree"));
+        RecordBody tree = assertInstanceOf(RecordBody.class, compiled.schema().value("tree"));
         assertTrue(tree.isParametric());
         assertEquals(new TypeInline(ArrayBody.of(new ApplyBody(TypeRef.of("tree"), List.of(ParamRef.of("T")))
                 .inPlace())), tree.fields().get("children").type());

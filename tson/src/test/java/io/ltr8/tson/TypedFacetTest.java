@@ -92,23 +92,36 @@ class TypedFacetTest {
     }
 
     @Test
-    void aFloatBoundJudgesTheValueAsWrittenBeforeRounding() {
-        // numeric.tn's float_type: a bound is an exact number, orders the infinities and admits no NaN.
+    void aFloatBoundIsRoundedOntoTheGridAndJudgesTheRoundedValue() {
+        // numeric.tn's float_type: a bound is rounded as a value is, orders the infinities and admits no NaN.
         Tson tson = BundledTson.of();
         String schema = schemaDeclaring("""
                 tenth32 => !float32 ^ { max: 0.1 }
                   tenth64 => !float64 ^ { max: 0.1 }
+                  under64 => !float64 ^ { exclusive_max: 0.1 }
                   natural => !float64 ^ { min: 0 }
                   finite => !float64 ^ { max: 1e300 }
-                  box => { a?: tenth32  b?: tenth64  c?: natural  d?: finite }""");
+                  box => { a?: tenth32  b?: tenth64  e?: under64  c?: natural  d?: finite }""");
         tson.resolve(schema);
         String header = "!!import:\"" + schema.split("\"")[1] + "\"\n";
 
-        assertEquals(List.of(), tson.validate(header + "!box { a: 0.1  b: 0.1  c: 0  d: 1e300 }"));
-        for (String refused : List.of("b: 0.10000000000000000001", "c: .nan", "d: +.inf", "c: -.inf")) {
+        assertEquals(List.of(), tson.validate(header + "!box { a: 0.1  b: 0.1  c: 0  d: 1e300  e: 0.0999999 }"));
+        assertEquals(List.of(), tson.validate(header + "!box { b: 0.10000000000000000001 }"));
+        for (String refused : List.of("b: 0.1000001", "e: 0.09999999999999999999", "c: .nan", "d: +.inf",
+                "c: -.inf")) {
             List<Diagnostic> reported = tson.validate(header + "!box { " + refused + " }");
             assertEquals(List.of(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION),
                     reported.stream().map(Diagnostic::code).toList(), refused);
+        }
+    }
+
+    @Test
+    void aFloatBoundTheGridCannotHoldIsASchemaError() {
+        for (String bad : List.of("t => !float32 ^ { max: 1e40 }", "t => !float64 ^ { max: 1e999 }",
+                "t => !float32 ^ { min: 0.1  exclusive_max: 0.10000000001 }")) {
+            List<Diagnostic> reported = loading(bad);
+            assertEquals(List.of(Diagnostic.Code.SCHEMA_ERROR), reported.stream().map(Diagnostic::code).toList(),
+                    bad + " " + reported);
         }
     }
 

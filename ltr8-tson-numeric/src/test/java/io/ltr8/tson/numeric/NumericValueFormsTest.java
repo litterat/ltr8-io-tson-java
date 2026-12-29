@@ -6,10 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import io.ltr8.number.Complex;
 import io.ltr8.number.Rational;
 import io.ltr8.tson.schema.atom.AtomParseException;
-import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.List;
@@ -43,13 +43,13 @@ class NumericValueFormsTest {
                 accepts("float64", "0x1.8p3", new BigDecimal("12.0")),
                 accepts("int32", "-2147483648", new BigDecimal("-2147483648")),
                 accepts("int32", "200", new BigDecimal("200")),
+                accepts("uint32", "0xFF00_0000", new BigDecimal("4278190080")),
+                accepts("uint32", "0", new BigDecimal("0")),
+                accepts("uint64", "18446744073709551615", new BigDecimal("18446744073709551615")),
                 accepts("number", "42", new BigDecimal("42")),
                 accepts("number", "199.90", new BigDecimal("199.90")),
                 accepts("rational", "-2/4", rational(-1, 2)),
-                accepts("rational", "2/3", rational(2, 3)),
-                accepts("uint32", "0xFF00_0000", new BigDecimal("4278190080")),
-                accepts("uint32", "0", new BigDecimal("0")),
-                accepts("uint64", "18446744073709551615", new BigDecimal("18446744073709551615")));
+                accepts("rational", "2/3", rational(2, 3)));
     }
 
     static Stream<Arguments> refused() {
@@ -69,8 +69,8 @@ class NumericValueFormsTest {
 
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("accepted")
-    void readsTheValue(String name, String token, Object value) {
-        AtomType<?> atom = atom(name);
+    void readsTheValue(String name, String token, Object value) throws Throwable {
+        RuntimeAtom<?, ?> atom = atom(name);
         switch (value) {
             // compareTo, not equals: scale is not part of a number's value, so 1.0 and 1 are one value.
             case BigDecimal number -> {
@@ -100,12 +100,12 @@ class NumericValueFormsTest {
         return Arguments.of(name, token, refusal);
     }
 
-    private static AtomType<?> atom(String name) {
-        return ALONE.forName(name).orElseThrow(() -> new AssertionError("the library names no atom '" + name + "'"));
+    private static RuntimeAtom<?, ?> atom(String name) {
+        return ALONE.instance(name).orElseThrow(() -> new AssertionError("the library names no atom '" + name + "'"));
     }
 
-    private static Object read(AtomType<?> atom, Class<?> target, String token) {
-        return atom.boundTo(target).orElseThrow().read(token);
+    private static Object read(RuntimeAtom<?, ?> atom, Class<?> target, String token) throws Throwable {
+        return TextReads.bind(atom, target).invoke((CharSequence) token);
     }
 
     private static Rational rational(long numerator, long denominator) {

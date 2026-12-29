@@ -2,6 +2,7 @@ package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.bind.annotation.Annotated;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.tson.tree.TsonAnnotation;
 import io.ltr8.tson.tree.TsonAtom;
 
@@ -45,6 +46,21 @@ public final class ValueIdentity {
         return switch (decoded) {
             case TsonAtom atom -> new Atom(of(atoms, atom.value()), atom.typeRef(), atom.annotations());
             default -> atoms.identity(decoded);
+        };
+    }
+
+    /**
+     * {@code decoded}, read at a position whose type is {@code atom}, as what it compares as: the atom's own identity
+     * ([TSON-SCHEMA] §5.5) for a value of its natural type, a tree's atom node keeping its tag and annotations as
+     * {@link #of(AtomVocabulary, Object)} keeps them. A value a bound position reads as another class, and a value at
+     * a position of no atom ({@code atom} null), compares as {@code atoms} compares its class: the atom's identity is
+     * stated over its natural type alone, and a {@code BigDecimal} read from a float is still scaled.
+     */
+    public static Object of(RuntimeAtom<?, ?> atom, AtomVocabulary atoms, Object decoded) {
+        return switch (decoded) {
+            case TsonAtom node -> new Atom(of(atom, atoms, node.value()), node.typeRef(), node.annotations());
+            default -> atom != null && atom.naturalType().isInstance(decoded) ? atom.identity(decoded)
+                    : atoms.identity(decoded);
         };
     }
 

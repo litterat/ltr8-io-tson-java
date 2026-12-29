@@ -10,7 +10,6 @@ import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonReadContext.FieldNameRule;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
-import io.ltr8.tson.compiler.atom.RawTokenParser;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.RecordBody;
 
@@ -58,7 +57,7 @@ final class GroupUnionBindReader extends RecordAbstractReader<Object> {
             DataClassRecord member = members.get(fieldName);
             Class<?> component = member == null ? null : member.fields()[0].type();
             return component == io.ltr8.tson.schema.meta.Token.class
-                    ? AtomTypeReader.of(name, RawTokenParser.INSTANCE, schemaLocation)
+                    ? AtomTypeReader.token(name, schemaLocation)
                     : FieldReaders.declared(resolver, null, atoms, fieldName, field);
         }, schemaLocation, fieldNames);
         this.members = members;

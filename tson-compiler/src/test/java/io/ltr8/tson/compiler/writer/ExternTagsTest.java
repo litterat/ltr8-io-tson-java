@@ -5,11 +5,9 @@ import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.schema.TsonSchema;
-import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -48,11 +46,8 @@ class ExternTagsTest {
 
     /** {@code linked} with every entry's source position dropped, as a resolved form read back holds it. */
     private static TsonSchema positionless(TsonSchema linked) {
-        Map<String, EntryFacts> facts = new LinkedHashMap<>();
-        linked.facts().forEach((name, fact) -> facts.put(name,
-                new EntryFacts(Optional.empty(), fact.annotations(), fact.constructor())));
-        return new TsonSchema(linked.id(), linked.imports(), linked.entries(), linked.bootstrap(), facts,
-                linked.restatements(), linked.entryOrigins(), linked.enumForms(), linked.nameTypes(),
+        return new TsonSchema(linked.id(), linked.imports(), linked.entries().mapValues(entry ->
+                entry.withFacts(entry.facts().withPosition(Optional.empty()))), linked.bootstrap(),
                 linked.registry(), linked.contentHash());
     }
 

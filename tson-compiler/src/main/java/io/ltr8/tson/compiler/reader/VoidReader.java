@@ -11,9 +11,9 @@ import io.ltr8.tson.compiler.stream.TsonEvent;
 /**
  * Parses a {@code void_type} instance -- the kernel's {@code void} and core's sibling -- per its own
  * kernel doc, "parsing contract admits only the void sentinel {@code _}. The host value is
- * absent." That contract can't be expressed as an {@code io.ltr8.tson.schema.atom.AtomType<T>} at
- * all ({@code AtomType.read} only ever sees a token's text, and {@code _} has none), so this
- * reads the {@link DataValue} directly rather than going through {@link AtomTypeReader}.
+ * absent." That contract can't be expressed as an atom at all (an atom's read only ever sees a
+ * token's text, and {@code _} has none), so this reads the {@link DataValue} directly rather than
+ * going through {@link AtomTypeReader}.
  *
  * <p>Reads to plain Java {@code null} -- "the host value is absent" has no more specific natural
  * representation.

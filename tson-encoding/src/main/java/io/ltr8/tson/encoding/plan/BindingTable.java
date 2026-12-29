@@ -126,8 +126,7 @@ public final class BindingTable {
             if (bound.containsKey(key) || absent.containsKey(key)) {
                 continue;
             }
-            Top definition = schema.landing(name).map(ExternTarget.Landing::in).orElse(schema).entries()
-                    .get(key.name());
+            Top definition = schema.landing(name).map(ExternTarget.Landing::in).orElse(schema).value(key.name());
             if (definition instanceof RecordBody record && record.isParametric()) {
                 absent.put(key, "'" + key.name() + "' is a parametric record, which nothing reads bare "
                         + "([TSON-SCHEMA] §5.10): a value is read through an application of it, bound under the name "

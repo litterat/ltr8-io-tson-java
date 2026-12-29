@@ -19,7 +19,7 @@ import java.util.Optional;
  * family range (0-128 instead of 0-32). See {@link Cidr4Type}'s own
  * Javadoc for why {@code spec} is a flat {@link String} rather than a {@link java.net.URI} and why
  * {@code within} is an {@link Optional} and {@code excluding} a bare list, and
- * for both of this family's rules. {@code Cidr6Parser} holds one of these and does
+ * for both of this family's rules. {@code Cidr6TypeConstructor}'s atom does
  * the actual reading/writing.
  */
 @Typename(name = "net.cidr6_type")

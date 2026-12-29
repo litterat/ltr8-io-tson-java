@@ -16,8 +16,8 @@ import java.util.Optional;
 
 /**
  * temporal.tn's {@code temporal.datetime_type} constructor (§5.4's {@code datetime} atom, RFC 3339
- * {@code date-time}). Pure constraint values, no parsing/validation behavior -- {@code DateTimeParser} holds
- * one of these and does the actual reading/writing.
+ * {@code date-time}). Pure constraint values, no parsing/validation behavior -- {@code DateTimeTypeConstructor}
+ * builds the atom that does the actual reading/writing.
  *
  * <p>{@code fraction_digits} constrains the value exactly as it does on {@link TimeType} (§5.5): {@code fraction_digits: N}
  * admits a value that is a whole number of 10<sup>-N</sup> seconds, whatever digits the token spells it with, and

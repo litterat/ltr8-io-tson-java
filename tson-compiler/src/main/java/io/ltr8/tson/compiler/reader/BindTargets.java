@@ -7,6 +7,8 @@ import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassMap;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassTuple;
+import io.ltr8.tson.schema.atom.AtomBindException;
+import io.ltr8.tson.schema.atom.AtomRangeException;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
 import io.ltr8.tson.schema.meta.ArrayBody;
@@ -22,7 +24,6 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.UnaryOperator;
 
 /**
@@ -136,9 +137,13 @@ final class BindTargets {
             // The name reader produces the host value itself, the ValueRef a schema's link delivers into, so the
             // atom's own bridge (ValueRef's name form) is not applied on top of it.
             AtomTypeReader<?> atom = slotAtom(reader);
-            TsonTypeReader<?> named = new ValueRefSlotReader(expectedAt(reader, what), atom.slotType(),
-                    atom.boundTo(ValueRef.class).orElseThrow(() -> new IllegalStateException(
-                            what + " reads a reference, whose atom binds no ValueRef")));
+            TsonTypeReader<?> cell;
+            try {
+                cell = atom.boundTo(ValueRef.class);
+            } catch (AtomBindException refused) {
+                throw new IllegalStateException(what + " reads a reference, whose atom binds no ValueRef", refused);
+            }
+            TsonTypeReader<?> named = new ValueRefSlotReader(expectedAt(reader, what), atom.slotType(), cell);
             return AnnotationBoxing.wrap(named, target, site.annotationTypes());
         } else if (typeRef && readsAKind(reader)) {
             // The same for a type's name or an application: the reader produces the TypeRef itself, so the atom's
@@ -270,13 +275,16 @@ final class BindTargets {
                     + "it");
             return atom;
         }
-        Optional<TsonTypeReader<?>> atWire = atom.boundTo(bound.dataClass());
-        if (atWire.isEmpty()) {
+        try {
+            return atom.boundTo(bound.dataClass());
+        } catch (AtomRangeException narrower) {
+            site.mismatches().add(what + " " + narrower.getMessage() + ", which is what " + where + " binds");
+            return atom;
+        } catch (AtomBindException refused) {
             site.mismatches().add(what + " cannot produce " + bound.dataClass().getName() + ", which is what "
                     + where + " binds");
             return atom;
         }
-        return atWire.get();
     }
 
     private static TsonTypeReader<?> array(ArrayBindReader array, DataClass target, String what, String where,

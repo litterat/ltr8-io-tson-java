@@ -9,8 +9,10 @@ Section numbers are [TSON-JSON]'s unless prefixed.
 
 - A JSON document binds out of band to a schema the registry `Json.of(TsonSchemaRegistry)` holds, and failing to reach
   it is a diagnostic and never a verdict.
-- A stated value is read by the parser the field's own reader takes (`AtomParsers.forEntry`), so `boolean`, an enum,
-  binds where a document's value there does. A `Token` component, a value's TSON spelling, is a gap in bind mode.
+- An atom position reads through its own atom (`AtomReads.atomOf`, as the TSON reader does), a stated value too, so
+  each binds where a document's value there does. The JSON kind is checked against the atom's carriage and never
+  chooses it; an enum's carriage admits every scalar (§5.2). A `Token` component, a value's TSON spelling, is a gap in
+  bind mode.
 - A `$type` is matched after alias flattening at every position that compares a written name against a set, through
   the one index `AliasChain.namesMeaning`.
 - Selectors lead their object (§3.3, §6.1.5, §6.1.6): every decision is a peek at the leading members
@@ -23,9 +25,8 @@ Section numbers are [TSON-JSON]'s unless prefixed.
   inspecting a value.
 - A choice value may omit its tag only when the choice is disjoint; no member-shape matching, no trying variants in
   order. A missing required tag is `TYPE_MISMATCH`.
-- A kind, and a reference over a type that is no constructor, is an atom read by `AtomReader` through
-  `AtomParsers.forRead`, and never a discrimination case (§5.6). `AtomParsers.forType` is the pre-link callers' and
-  refuses a value reference as a gap, so no JSON atom position asks it. A tree read keeps the `JsonString` as written.
+- A kind, and a reference over a type that is no constructor, is an atom read by `AtomReader`, and never a
+  discrimination case (§5.6). A tree read keeps the `JsonString` as written.
 - A dependent field is read by `DependentReader` through its record, with TSON's rules
   (`design/readers-and-diagnostics.md`). The record keeps the sibling's written string, and the state, only where it has
   a dependent field. Bind mode binds the member to an `Object` component, as the TSON reader does.

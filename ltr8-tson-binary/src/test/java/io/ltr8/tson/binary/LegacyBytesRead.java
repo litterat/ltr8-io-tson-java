@@ -8,7 +8,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 
 /**
- * {@link BytesParser}'s read and write before {@code ltr8-bytes} took them over -- {@code java.util.Base64},
+ * The bytes family's read and write before {@code ltr8-bytes} took them over -- {@code java.util.Base64},
  * {@code java.util.HexFormat} and a base32 scan of its own, then the three length facets -- kept as the oracle its
  * verdicts and words are tested against. Test-only, and never to be fixed.
  */

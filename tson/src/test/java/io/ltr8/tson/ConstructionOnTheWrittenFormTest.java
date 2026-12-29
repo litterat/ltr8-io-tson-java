@@ -60,7 +60,7 @@ class ConstructionOnTheWrittenFormTest {
     }
 
     private static TypeExpr fieldType(TsonSchema linked, String record, String field) {
-        return ((RecordBody) linked.entries().get(record)).fields().get(field).type();
+        return ((RecordBody) linked.value(record)).fields().get(field).type();
     }
 
     private static void refused(String label, String body, String fragment) {
@@ -77,7 +77,7 @@ class ConstructionOnTheWrittenFormTest {
                   x => [meta.array<box<text>>]
                   k => { f: [meta.array<box<text>>] }""");
 
-        Top declared = linked.entries().get("x");
+        Top declared = linked.value("x");
         TypeInline field = assertInstanceOf(TypeInline.class, fieldType(linked, "k", "f"));
         assertEquals(field.of(), declared);
         ArrayBody inner = assertInstanceOf(ArrayBody.class,

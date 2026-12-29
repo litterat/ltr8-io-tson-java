@@ -16,7 +16,7 @@ import java.util.Optional;
 /**
  * net.tn's {@code net.email_type} constructor (RFC 5322), composing {@code text_type}'s {@code
  * min_length}/{@code max_length}/{@code length}/{@code pattern}. Pure constraint values, no
- * parsing/validation behavior -- {@code EmailParser} holds one of these and does
+ * parsing/validation behavior -- {@code EmailTypeConstructor}'s atom does
  * the actual reading/writing.
  *
  * <p>{@code spec} is flat and a bare {@link String}, never a {@link java.net.URI} -- see {@link

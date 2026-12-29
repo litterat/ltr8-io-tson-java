@@ -1,7 +1,7 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.schema.atom.AtomParsers;
-import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
+import io.ltr8.tson.schema.atom.constructor.KernelAtoms;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.IdentifierGrammar;
 import io.ltr8.tson.base.*;
@@ -206,11 +206,11 @@ public interface TsonReadContext {
      * messages, the reader of its values, the identifier profile §8.2's per-name rules apply under, and the form a
      * name is matched against the declared ones in.
      */
-    record FieldNameRule(String typeName, AtomType<?> type, IdentifierProfile profile, Normalization form) {
+    record FieldNameRule(String typeName, RuntimeAtom<?, ?> type, IdentifierProfile profile, Normalization form) {
 
         /** The kernel's {@code meta.identifier}, a record's name type where it states none: [TSON-DATA] §7.7's grammar. */
         public static final FieldNameRule DEFAULT_NAME_TYPE = new FieldNameRule(RecordBody.DEFAULT_NAME_TYPE,
-                AtomParsers.forType(IdentifierType.IDENTIFIER).orElseThrow(), IdentifierGrammar.PROFILE,
+                KernelAtoms.forType(IdentifierType.IDENTIFIER).orElseThrow(), IdentifierGrammar.PROFILE,
                 Normalization.NFC);
 
         public FieldNameRule {

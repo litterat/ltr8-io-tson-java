@@ -12,6 +12,7 @@ import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.schema.EntryKey;
 import io.ltr8.tson.bundled.BundledTson;
 
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -74,7 +75,7 @@ class JsonExternBindTest {
     public record OrderTwo(String ref, List<Line> lines, CardTwo payment) {
     }
 
-    public record Envelope(String id, OrderOne a, OrderTwo b, int n) {
+    public record Envelope(String id, OrderOne a, OrderTwo b, BigInteger n) {
     }
 
     public sealed interface Pet permits Dog, Cat {
@@ -135,7 +136,7 @@ class JsonExternBindTest {
     @Test
     void cardOfTwoForeignSchemasBindsToTwoClasses() {
         assertEquals(new Envelope("e", new OrderOne("x", new CardOne("n")),
-                new OrderTwo("r", List.of(new Line("s", 2)), new CardTwo("p")), 7),
+                new OrderTwo("r", List.of(new Line("s", 2)), new CardTwo("p")), BigInteger.valueOf(7)),
                 bind(SHIP, "envelope", ENVELOPE, Envelope.class));
     }
 

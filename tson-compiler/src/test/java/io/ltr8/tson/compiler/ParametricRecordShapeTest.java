@@ -62,7 +62,7 @@ class ParametricRecordShapeTest {
     }
 
     private static RecordBody parametricRecord(TsonCompiledSchema compiled, String name) {
-        RecordBody record = assertInstanceOf(RecordBody.class, compiled.schema().entries().get(name));
+        RecordBody record = assertInstanceOf(RecordBody.class, compiled.schema().value(name));
         assertTrue(record.isParametric(), name + " is a parametric record");
         return record;
     }
@@ -242,7 +242,7 @@ class ParametricRecordShapeTest {
         assertEquals(ParamRef.of("A"), swap.fields().get("second").type());
         assertEquals(TypeRef.of("text"), parametricRecord(compiled, "wrap").fields().get("second").type());
 
-        RecordBody swapped = assertInstanceOf(RecordBody.class, compiled.schema().entries().get("swapped"));
+        RecordBody swapped = assertInstanceOf(RecordBody.class, compiled.schema().value("swapped"));
         assertEquals(TypeRef.of("text"), swapped.fields().get("first").type());
         assertEquals(TypeRef.of("int32"), swapped.fields().get("second").type());
     }
@@ -258,7 +258,7 @@ class ParametricRecordShapeTest {
                   u    => t1<int32>
                 """);
 
-        RecordBody u = assertInstanceOf(RecordBody.class, compiled.schema().entries().get("u"));
+        RecordBody u = assertInstanceOf(RecordBody.class, compiled.schema().value("u"));
         assertEquals(Optional.of("T"), u.fields().get("kind").value().map(Token::text));
         assertEquals(TypeRef.of("int32"), u.fields().get("v").type());
     }
@@ -279,7 +279,7 @@ class ParametricRecordShapeTest {
 
         assertEquals(new ApplyBody(TypeRef.of("two"), List.of(ParamRef.of("X"), TypeRef.of("text"))).inPlace(),
                 parametricRecord(compiled, "t4").fields().get("z").type());
-        RecordBody u4 = assertInstanceOf(RecordBody.class, compiled.schema().entries().get("u4"));
+        RecordBody u4 = assertInstanceOf(RecordBody.class, compiled.schema().value("u4"));
         assertEquals(TypeRef.of("int32"), u4.fields().get("x").type());
         assertEquals(List.of(), read(compiled, "u4", "{ z: { a: 1  b: \"t\" }  x: 2 }"));
     }
@@ -305,7 +305,7 @@ class ParametricRecordShapeTest {
                   point  => { x: int32  y: int32 }
                   origin => !point { x: 0  y: 0 }
                 """;
-        assertInstanceOf(ValueEntry.class, compile(point).schema().entries().get("origin"));
+        assertInstanceOf(ValueEntry.class, compile(point).schema().value("origin"));
         String value = assertThrows(SchemaValidationException.class,
                 () -> compile(point + "  boxed => <origin> { v: origin }")).getMessage();
         assertTrue(value.contains("'boxed': parameter 'origin' shadows the entry 'origin'"), value);
@@ -329,7 +329,7 @@ class ParametricRecordShapeTest {
         assertEquals(ParamRef.of("T"), box.fields().get("item").type());
         assertEquals(box.fields(), parametricRecord(compiled, "spelt").fields());
         assertEquals(box.fields(), parametricRecord(compiled, "sugar").fields());
-        RecordBody held = assertInstanceOf(RecordBody.class, compiled.schema().entries().get("held"));
+        RecordBody held = assertInstanceOf(RecordBody.class, compiled.schema().value("held"));
         assertEquals(TypeRef.of("int32"), held.fields().get("item").type());
     }
 
@@ -402,8 +402,8 @@ class ParametricRecordShapeTest {
                   plain => { items: [int32] }
                 """);
 
-        RecordBody pages = assertInstanceOf(RecordBody.class, compiled.schema().entries().get("pages"));
-        RecordBody plain = assertInstanceOf(RecordBody.class, compiled.schema().entries().get("plain"));
+        RecordBody pages = assertInstanceOf(RecordBody.class, compiled.schema().value("pages"));
+        RecordBody plain = assertInstanceOf(RecordBody.class, compiled.schema().value("plain"));
         assertEquals(plain.fields().get("items").type(), pages.fields().get("items").type());
         assertEquals(List.of(), read(compiled, "pages", "{ items: [1 2 3] }"));
     }

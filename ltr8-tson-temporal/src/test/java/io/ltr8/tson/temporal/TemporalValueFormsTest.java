@@ -4,10 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.ltr8.tson.schema.atom.AtomParseException;
-import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -82,8 +82,8 @@ class TemporalValueFormsTest {
 
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("accepted")
-    void readsTheValue(String name, String token, Object value) {
-        AtomType<?> atom = atom(name);
+    void readsTheValue(String name, String token, Object value) throws Throwable {
+        RuntimeAtom<?, ?> atom = atom(name);
         switch (name) {
             // A duration's value is its seconds and a period's its months, so P3W and PT504H are one duration.
             case "duration" -> {
@@ -110,11 +110,11 @@ class TemporalValueFormsTest {
         return Arguments.of(name, token, refusal);
     }
 
-    private static AtomType<?> atom(String name) {
-        return ALONE.forName(name).orElseThrow(() -> new AssertionError("the library names no atom '" + name + "'"));
+    private static RuntimeAtom<?, ?> atom(String name) {
+        return ALONE.instance(name).orElseThrow(() -> new AssertionError("the library names no atom '" + name + "'"));
     }
 
-    private static Object read(AtomType<?> atom, Class<?> target, String token) {
-        return atom.boundTo(target).orElseThrow().read(token);
+    private static Object read(RuntimeAtom<?, ?> atom, Class<?> target, String token) throws Throwable {
+        return TextReads.bind(atom, target).invoke((CharSequence) token);
     }
 }

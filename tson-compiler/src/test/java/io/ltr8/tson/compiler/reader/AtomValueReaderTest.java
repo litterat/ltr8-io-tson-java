@@ -8,13 +8,13 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
-import io.ltr8.number.Rational;
 import io.ltr8.tson.binary.schema.BytesType;
 import io.ltr8.tson.temporal.schema.DateTimeType;
 import io.ltr8.tson.temporal.schema.DateType;
 import io.ltr8.tson.numeric.schema.DecimalType;
 import io.ltr8.tson.temporal.schema.DurationType;
 import io.ltr8.tson.numeric.schema.FloatType;
+import io.ltr8.tson.numeric.TsonRational;
 import io.ltr8.tson.numeric.schema.RationalType;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
@@ -86,9 +86,8 @@ class AtomValueReaderTest {
     @Test
     void rational() {
         // "/" isn't a valid bare-token character in TSON's own grammar -- real data quotes it.
-        Rational expected = new Rational(
-                java.math.BigInteger.valueOf(2), java.math.BigInteger.valueOf(3));
-        assertEquals(expected, readValue(RationalType.UNCONSTRAINED, "{ value: \"2/3\" }"));
+        assertEquals(new TsonRational(java.math.BigInteger.valueOf(2), java.math.BigInteger.valueOf(3)),
+                readValue(RationalType.UNCONSTRAINED, "{ value: \"2/3\" }"));
     }
 
     @Test

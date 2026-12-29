@@ -113,8 +113,8 @@ that names values gets `namesTypes` false and no members.
   a schema's pin of its own `text_identifier` is a member at that schema's link, and a pin of a text family is refused
   where it is written. A field an incomplete entry writes there (`enum`'s `name_type: meta.identifier`) is judged the
   same way, through `TsonSchemaLinker.validateHeld`.
-- **Readers judge membership where the names resolve.** A kind compiles as an atom (`AtomParsers.forRead`'s
-  `TypeRefParser`, an `AtomTypeParser<TypeRef>`): a name token, or a JSON string holding one, read into the
+- **Readers judge membership where the names resolve.** A kind compiles as an atom (`RefTypeConstructor`'s
+  `TypeRefAtom`): a name token, or a JSON string holding one, read into the
   `TypeRef` it is and naming a member of the linked index. In a data document a reference is a name, so a reference
   with arguments, unquoted in text or in a JSON string, is refused whether or not the closure closes it
   (`design/references.md`). A name is judged as one name, its path from the root
@@ -123,7 +123,7 @@ that names values gets `namesTypes` false and no members.
   its canonical text. That is every data document's reading, whatever it imports: a data document importing only temporal.tn
   that writes `!meta.record_field { type: int32 }` is refused, `int32` being numeric.tn's. In a **schema document** a name
   resolves in the schema being resolved, which the reading closure does not hold, so the reader checks the grammar alone
-  (`AtomParsers.inSchemaDocument`, `TypeRefParser.namesOnly`), an application included, and `AtomTypeReader`
+  (`KernelAtoms.inSchemaDocument`, `RefTypeConstructor.namesOnly`), an application included, and `AtomTypeReader`
   records the name for that schema's link to judge. A schema document is a construction's or a value entry's
   payload, which the resolver reads (`TsonReadContext.readsSchemaDocument`), or a value of the kernel's `meta.schema`
   read as data, a resolved form (`readsSchemaNames`, set by the reader `TsonSchemaCompiler` builds for the kernel's
@@ -150,7 +150,7 @@ which equality, which profile) lives in a namespace the body cannot see.
 
 ## What an enum's `name_type` obliges (`EnumLabels`, §7.4)
 
-`name_type` names an identifier family, every member parses as a value of it (`AtomParsers`), and no two members are
+`name_type` names an identifier family, every member parses as a value of it (`CompiledAtoms`), and no two members are
 one value (`ValueIdentity`). A closed set of text that is no name is `unicode.text_type`'s `members` facet, an ordinary text
 atom, string-class like any other (`design/choice-disjointness.md`).
 
@@ -160,7 +160,7 @@ atom, string-class like any other (`design/choice-disjointness.md`).
 - **The form is recorded, because no reader can recompute it.** An enum matches its members in its name type's
   `normalization` ([TSON-SCHEMA] §5.5). No reader resolves a name type, so the linker records each enum whose form is
   not `NONE` in `TsonSchema.enumForms` (`EnumLabels.labelForm`), each judged in the schema that declares it. Every
-  site that builds an enum parser passes the form to `AtomParsers.forType(atoms, body, form)`; the linker's own field-value
+  site that builds an enum parser passes the form to `CompiledAtoms.forType(body, form)`; the linker's own field-value
   check asks `labelForm`, and `RecordExtension`'s pin check reads the map.
 
 ## What a record's `name_type` obliges (`FieldNames`, §5.2)

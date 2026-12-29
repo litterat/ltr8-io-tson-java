@@ -4,7 +4,7 @@ import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
 import io.ltr8.tson.schema.meta.Atom;
-import io.ltr8.tson.schema.meta.Namespace;
+import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.meta.Product;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.TypeChain;
@@ -100,10 +100,10 @@ public final class Subsumption {
      * <p>A resolved form's root tag is admitted at its {@code meta.schema} position by this rule and no other: the
      * tag {@code !schema} names the kernel root's {@code schema}, an alias of {@code meta.schema}.
      */
-    public static Map<String, Set<String>> namesMeaning(Namespace<? extends Top> entries) {
+    public static Map<String, Set<String>> namesMeaning(TsonSchema linked) {
         Map<String, Set<String>> index = new LinkedHashMap<>();
-        entries.forEach((written, definition) -> {
-            String terminal = AliasChain.terminal(written, entries::get);
+        linked.entries().keySet().forEach(written -> {
+            String terminal = AliasChain.terminal(written, linked::value);
             if (!terminal.equals(written)) {
                 index.computeIfAbsent(terminal, ignored -> new LinkedHashSet<>()).add(written);
             }

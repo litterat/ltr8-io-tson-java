@@ -1,4 +1,4 @@
-!!id:"https://tson.io/2027/41/m/numeric.tn?sha256=db3068f600f52ac2f169adbd3df86e4ca34fa8eae906eeb9b45222b57379a1be"
+!!id:"https://tson.io/2027/41/m/numeric.tn?sha256=45567ed6840af2ff8ac68b4c5346fceb498a40b28a0e0454667ba1591b3853ae"
 !!import:"https://tson.io/2027/41/m/meta.tn?sha256=6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2"
 @doc:"""
   The TSON numeric library: `integer` and the sized integers `int8` to
@@ -60,9 +60,12 @@
       the two infinities and the canonical quiet NaN ([TSON-DATA] §5.6), and the
       `allow_` facets exclude those.
 
-      A bound is an exact `number`, judged against the value as written, before
-      rounding: it orders the infinities and admits no NaN, so `allow_nan`
-      decides NaN only where no bound is written ([TSON-SCHEMA] §5.5).
+      A bound is a `number`, rounded once onto the grid as a value is, and a
+      value is judged against it there, so a text that rounds onto the bound
+      meets it. A bound that rounds to an infinity, or bounds that leave no
+      value of the grid between them once rounded, are a schema error. A bound
+      orders the infinities and admits no NaN, so `allow_nan` decides NaN only
+      where no bound is written ([TSON-SCHEMA] §5.5).
       """
     float_type => meta.atom & atom.specification & {
       spec?:                = "https://ieeexplore.ieee.org/document/8766229"

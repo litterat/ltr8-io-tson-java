@@ -141,7 +141,7 @@ class ImportCombinationTest {
             TsonCompiledSchema compiled = combination(registry, order);
             TsonSchema linked = compiled.schema();
             List<Object> observed = new ArrayList<>(List.of(linked.id(), linked.imports(), linked.entries().keySet(),
-                    linked.entries().get("animal"), compiled.declaredTypeNames(), compiled.unknownTypeMessage("bax")));
+                    linked.value("animal"), compiled.declaredTypeNames(), compiled.unknownTypeMessage("bax")));
             for (String body : BODIES) {
                 observed.add(read(registry, order, body));
             }
@@ -245,7 +245,7 @@ class ImportCombinationTest {
     }
 
     private static List<String> family(TsonCompiledSchema compiled) {
-        return TypeChain.subtypesOf(compiled.schema().entries().get("shape"));
+        return TypeChain.subtypesOf(compiled.schema().value("shape"));
     }
 
     /**
@@ -262,7 +262,7 @@ class ImportCombinationTest {
         }
         Map<String, Object> held = new LinkedHashMap<>();
         for (String each : List.of(SHAPES, CIRCLES, SQUARES)) {
-            held.put(each, modes.compiled(List.of(each)).schema().entries().get("shape"));
+            held.put(each, modes.compiled(List.of(each)).schema().value("shape"));
         }
 
         // Each group reaches one family; the second through the schema adding `triangle`, its imports in either order.
@@ -291,9 +291,9 @@ class ImportCombinationTest {
         }
 
         for (String each : List.of(SHAPES, CIRCLES, SQUARES)) {
-            assertSame(held.get(each), modes.compiled(List.of(each)).schema().entries().get("shape"), each);
-            assertSame(held.get(each), modes.tree.core().schemaRegistry().get(each).orElseThrow().entries()
-                    .get("shape"), each);
+            assertSame(held.get(each), modes.compiled(List.of(each)).schema().value("shape"), each);
+            assertSame(held.get(each), modes.tree.core().schemaRegistry().get(each).orElseThrow()
+                    .value("shape"), each);
         }
         alone.forEach((imports, reads) -> assertEquals(reads, modes.reads(imports), imports::toString));
         assertEquals(List.of(), family(modes.compiled(List.of(SHAPES))));
@@ -350,7 +350,7 @@ class ImportCombinationTest {
             TsonSchema linked = combination(registry, order).schema();
             assertFalse(registry.get(STREETS).schema().entries().getAnnotations("geo").isEmpty());
             assertTrue(linked.entries().getAnnotations("geo").isEmpty(), order::toString);
-            List<Object> observed = new ArrayList<>(List.of(linked.entries().get("geo"),
+            List<Object> observed = new ArrayList<>(List.of(linked.value("geo"),
                     linked.entries().keySet()));
             for (String body : List.of("!geo.address { street: s }", "!geo.point { x: 1 }", "!geo.adress { x: 1 }")) {
                 observed.add(read(registry, order, body));

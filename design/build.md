@@ -13,6 +13,9 @@ only; history lives in git.
   signal, not the number.
 - Per-value cost is measured as a difference between two document sizes, never as a whole-read total.
 - No remote repository is configured, deliberately; every version carries `-SNAPSHOT`.
+- The `ltr8` libraries are included builds of the commits `scripts/fetch-references.sh` pins beside the corpus, in
+  `.references/`, until each is released and its pin gives way to a version. A missing checkout fails the build at
+  settings, never falling back to the released jar, whose formats are not the ones this tree reads.
 
 Related: `design/conformance-suite.md`.
 

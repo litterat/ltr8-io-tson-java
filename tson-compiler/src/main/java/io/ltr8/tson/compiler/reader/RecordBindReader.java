@@ -12,7 +12,6 @@ import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
-import io.ltr8.tson.compiler.atom.RawTokenParser;
 import io.ltr8.tson.schema.meta.*;
 
 import java.util.*;
@@ -188,7 +187,7 @@ final class RecordBindReader extends RecordAbstractReader<Object> {
         return (fieldName, field) -> {
             DataClassField target = findTargetField(classFields, carrier, fieldName);
             if (target != null && target.type() == io.ltr8.tson.schema.meta.Token.class) {
-                return AtomTypeReader.of(name, RawTokenParser.INSTANCE, location);
+                return AtomTypeReader.token(name, location);
             }
             // Otherwise by the field's declared type, as tree mode does -- see FieldReaders.byType.
             return FieldReaders.declared(resolver, context, context.atoms(), fieldName, field);

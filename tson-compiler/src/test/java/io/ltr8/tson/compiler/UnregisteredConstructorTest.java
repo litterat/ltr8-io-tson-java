@@ -69,7 +69,7 @@ class UnregisteredConstructorTest {
     /** And applying it holds the instance as a tree, rather than refusing the schema for a missing class. */
     @Test
     void applyingItHoldsTheInstanceAsATree() {
-        Top search = core().resolveLinked("https://example.test/api-unreg.tn").entries().get("search");
+        Top search = core().resolveLinked("https://example.test/api-unreg.tn").value("search");
 
         ValueEntry entry = assertInstanceOf(ValueEntry.class, search);
         assertEquals("operation", entry.type());

@@ -23,8 +23,8 @@ import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.compiler.ast.DataValue;
 import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.schema.KernelNames;
+import io.ltr8.tson.encoding.atom.AtomWrites;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
-import io.ltr8.tson.schema.atom.WrittenAtom;
 import io.ltr8.tson.schema.meta.Alias;
 import io.ltr8.tson.schema.meta.IncompleteEntry;
 import io.ltr8.tson.schema.meta.Namespace;
@@ -37,7 +37,6 @@ import io.ltr8.tson.schema.meta.TypeRef;
 import io.ltr8.tson.tree.TsonValue;
 
 import java.io.UncheckedIOException;
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -62,12 +61,7 @@ public final class DataClassObjectWriter {
 
     private final DataBindContext context;
 
-    /**
-     * The reverse of the vocabulary's name-&gt;{@code AtomType} map, keyed by bound Java class ({@link
-     * AtomVocabulary#writes}). A per-writer mutable copy so a future caller can extend it with their own
-     * {@code AtomType}, the write-side mirror of {@code DataBindContext#registerAtom}.
-     */
-    private final Map<Class<?>, WrittenAtom> vocabularyAtoms;
+    private final AtomWrites atomWrites;
 
     /**
      * Re-emits a structurally-read annotation value; see {@link #writeAnnotations}. Held here rather than
@@ -86,7 +80,7 @@ public final class DataClassObjectWriter {
     public DataClassObjectWriter(DataBindContext context, ExternTags externs, AtomVocabulary atoms) {
         this.context = context;
         this.externs = externs;
-        this.vocabularyAtoms = new HashMap<>(atoms.writes());
+        this.atomWrites = new AtomWrites(atoms);
         this.treeWriter = new TreeValueWriter(atoms);
     }
 
@@ -287,24 +281,15 @@ public final class DataClassObjectWriter {
     }
 
     /**
-     * {@code value} is already unwrapped from any bridge by the time it gets here (see {@link
-     * #write}) -- a lookup in {@link #vocabularyAtoms} decides the rest: found means one of the
-     * built-in vocabulary's known host types, written with its own type-ref (see {@link #toTson});
-     * not found falls back to {@link AtomWriter#writeDefaultAtom}. An enum's bridge produces a
-     * plain {@code String}, which lands in that fallback and so writes as a quoted string rather
-     * than unquoted -- both read back identically, not worth a special case purely for that
-     * formatting difference.
+     * {@code value} is already unwrapped from any bridge by the time it gets here (see {@link #write}). An enum's
+     * bridge produces a plain {@code String}, which is written bare and so quoted rather than unquoted -- both read
+     * back identically, not worth a special case purely for that formatting difference.
      */
     private void writeAtom(Object value, TsonDataEmitter writer) throws DataBindException {
-        WrittenAtom vocab = vocabularyAtoms.get(value.getClass());
-        if (vocab != null) {
-            String typeRef = vocab.typeRef(value);
-            if (typeRef != null) {
-                writer.typeRef(typeRef);
-            }
-            writer.quotedString(vocab.write(value));
-        } else {
+        if (AtomWriter.bare(value)) {
             AtomWriter.writeDefaultAtom(value, writer);
+        } else {
+            AtomWriter.writeNamed(atomWrites.of(value.getClass()), value, null, writer);
         }
     }
 

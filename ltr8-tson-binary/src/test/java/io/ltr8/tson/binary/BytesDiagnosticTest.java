@@ -1,5 +1,6 @@
 package io.ltr8.tson.binary;
 
+import io.ltr8.tson.binary.BytesTypeConstructor.BytesAtom;
 import io.ltr8.tson.schema.atom.AtomParseException;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomValidationException;
@@ -19,10 +20,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  */
 class BytesDiagnosticTest {
 
-    private static final BytesParser BASE64 = BytesParser.BASE64;
-    private static final BytesParser BASE64URL = new BytesParser(BytesType.in(Encoding.BASE64URL));
-    private static final BytesParser BASE32 = new BytesParser(BytesType.in(Encoding.BASE32));
-    private static final BytesParser HEX = new BytesParser(BytesType.in(Encoding.HEX));
+    private static final BytesAtom BASE64 = atom(BytesType.UNCONSTRAINED);
+    private static final BytesAtom BASE64URL = atom(BytesType.in(Encoding.BASE64URL));
+    private static final BytesAtom BASE32 = atom(BytesType.in(Encoding.BASE32));
+    private static final BytesAtom HEX = atom(BytesType.in(Encoding.HEX));
+
+    private static BytesAtom atom(BytesType definition) {
+        return BytesTypeConstructor.builder().build().construct(definition);
+    }
 
     @Test
     void base64RefusalsEndInTheJdkDecodersWords() {
@@ -55,12 +60,12 @@ class BytesDiagnosticTest {
     }
 
     /**
-     * The faults above, after data short enough that the library's scanner judges the text, are worded as above; in
-     * a text of 24 code points or more {@code java.util.Base64} judges them, which says nothing of why, and the words
-     * are the library's. A length is judged before either, and is worded the same at any length.
+     * The faults above are worded as above after data of any length: the library's scanner judges a short text and
+     * {@code java.util.Base64} a text of 24 code points or more, and both say the decoder's words. A length is judged
+     * before either.
      */
     @Test
-    void aBase64TextTheJdkJudgesIsWordedAsTheLibraryWordsIt() {
+    void aBase64TextOfAnyLengthIsWordedInTheJdkDecodersWords() {
         String rfc = " is not valid base64 (RFC 4648, §5.3): ";
         for (String data : new String[] {"TWFu".repeat(4), "TWFu".repeat(5), "TWFu".repeat(6), "TWFu".repeat(40)}) {
             syntax(BASE64, data + "TWE", Quote.of(data + "TWE") + " is not a valid base64 encoding -- length must be a "
@@ -71,13 +76,11 @@ class BytesDiagnosticTest {
                     {"T===", "Last unit does not have enough valid bits"},
                     {"TQ==TWFu", "Input byte array has incorrect ending byte at " + (data.length() + 4)}}) {
                 String text = data + fault[0];
-                syntax(BASE64, text, Quote.of(text) + rfc + (text.codePointCount(0, text.length()) < 24 ? fault[1]
-                        : "expected base64, which java.util.Base64 refuses"), "a base64 encoding");
+                syntax(BASE64, text, Quote.of(text) + rfc + fault[1], "a base64 encoding");
             }
             String url = data + "+/==";
-            syntax(BASE64URL, url, Quote.of(url) + " is not valid base64url (RFC 4648, §5.3): " + (url.length() < 24
-                    ? "Illegal base64 character 2b" : "expected base64url, which java.util.Base64 refuses"),
-                    "a base64url encoding");
+            syntax(BASE64URL, url, Quote.of(url) + " is not valid base64url (RFC 4648, §5.3): Illegal base64 "
+                    + "character 2b", "a base64url encoding");
         }
     }
 
@@ -129,13 +132,13 @@ class BytesDiagnosticTest {
 
     @Test
     void eachLengthFacetIsWordedInOctets() {
-        BytesParser min = new BytesParser(new BytesType(Encoding.HEX, Optional.empty(), Optional.of(4L),
+        BytesAtom min = atom(new BytesType(Encoding.HEX, Optional.empty(), Optional.of(4L),
                 Optional.empty()));
         validation(min, "aabb", "\"aabb\" decodes to 2 bytes, less than the minimum 4", "at least 4 bytes");
-        BytesParser max = new BytesParser(new BytesType(Encoding.BASE64, Optional.empty(), Optional.empty(),
+        BytesAtom max = atom(new BytesType(Encoding.BASE64, Optional.empty(), Optional.empty(),
                 Optional.of(2L)));
         validation(max, "TWFu", "\"TWFu\" decodes to 3 bytes, more than the maximum 2", "at most 2 bytes");
-        BytesParser exact = new BytesParser(new BytesType(Encoding.BASE32, Optional.of(2L), Optional.empty(),
+        BytesAtom exact = atom(new BytesType(Encoding.BASE32, Optional.of(2L), Optional.empty(),
                 Optional.empty()));
         validation(exact, "MY======", "\"MY======\" decodes to 1 bytes, not the required 2", "exactly 2 bytes");
     }
@@ -143,7 +146,7 @@ class BytesDiagnosticTest {
     /** The bounds are judged before the exact length, so a value outside both is refused by the bound. */
     @Test
     void aBoundIsJudgedBeforeTheExactLength() {
-        BytesParser all = new BytesParser(new BytesType(Encoding.HEX, Optional.of(3L), Optional.of(2L),
+        BytesAtom all = atom(new BytesType(Encoding.HEX, Optional.of(3L), Optional.of(2L),
                 Optional.of(4L)));
         validation(all, "aa", "\"aa\" decodes to 1 bytes, less than the minimum 2", "at least 2 bytes");
         validation(all, "aabbccddee", "\"aabbccddee\" decodes to 5 bytes, more than the maximum 4", "at most 4 bytes");
@@ -153,22 +156,22 @@ class BytesDiagnosticTest {
     /** A text a length facet refuses is refused for that, whatever else is wrong with it. */
     @Test
     void theLengthIsJudgedBeforeTheAlphabet() {
-        BytesParser min = new BytesParser(new BytesType(Encoding.HEX, Optional.empty(), Optional.of(4L),
+        BytesAtom min = atom(new BytesType(Encoding.HEX, Optional.empty(), Optional.of(4L),
                 Optional.empty()));
         validation(min, "zz", "\"zz\" decodes to 1 bytes, less than the minimum 4", "at least 4 bytes");
     }
 
-    private static void syntax(BytesParser parser, String text, String message, String expected) {
-        refused(AtomParseException.class, parser, text, message, expected);
+    private static void syntax(BytesAtom atom, String text, String message, String expected) {
+        refused(AtomParseException.class, atom, text, message, expected);
     }
 
-    private static void validation(BytesParser parser, String text, String message, String expected) {
-        refused(AtomValidationException.class, parser, text, message, expected);
+    private static void validation(BytesAtom atom, String text, String message, String expected) {
+        refused(AtomValidationException.class, atom, text, message, expected);
     }
 
-    private static void refused(Class<? extends AtomTypeException> type, BytesParser parser, String text,
+    private static void refused(Class<? extends AtomTypeException> type, BytesAtom atom, String text,
             String message, String expected) {
-        AtomTypeException refused = assertThrows(type, () -> parser.read(text), text);
+        AtomTypeException refused = assertThrows(type, () -> atom.read(text), text);
         assertEquals(message, refused.getMessage(), text);
         assertEquals(expected, refused.expected(), text);
     }

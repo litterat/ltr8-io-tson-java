@@ -8,9 +8,12 @@ and why the same table is what untagged reading dispatches on. Current form only
 - `disjoint` is total and two-valued: `true` exactly when every variant has a discrimination class and no class appears
   twice, `false` otherwise, never absent.
 - An `integer` and a `decimal` are one class (`number`); records and maps are one class (`brace`).
-- Two kinds straddle classes and have none ([TSON-SCHEMA] §5.4): an approximate atom whose `allow_nan` or
-  `allow_infinity` is true, and a map whose key type, at the end of its alias chain, is not an atom other than
-  `value` and `void` (enums included). A classed type's every value lands in its class in every encoding.
+- **An atom's class is its carriage's** (`RuntimeAtom.carriage`, read in `DiscriminationClass.ofAtom`, once per
+  stack): `NUMBER` number-class, `STRING` string-class, `NUMBER_OR_STRING` (every float) and `ANY` (an enum,
+  classified by its members first) none. No carriage reads a facet: a float narrowing `allow_nan` and
+  `allow_infinity` to false still reads a hex-float from a JSON string, so it keeps the family's carriage and has no
+  class. The one other kind with no class is a map whose key type, at the end of its alias chain, is not an atom other
+  than `value` and `void` (enums included). A classed type's every value lands in its class in every encoding.
 - A variant classifies through its §8.3 alias chain, and an extern at the entry it lands on, in the namespace holding
   it (`ExternHops`); no class at all makes the choice `false`.
 - An enum's class is its members' shared class, read off each member's spelling; every enum is over an identifier
@@ -58,22 +61,18 @@ inspection [TSON-DATA] §2.4 forbids — at the price of verdicts an author cann
 overlap via NaN however far apart their ranges sit).
 
 **The class table** (`DiscriminationClass`, in `reader/` because untagged recovery dispatches on it):
-§4's three scalar classes — `boolean`, `number` (every numeric family: an `integer` and a `decimal`
-are one class, so never disjoint), `string` (every text-form family: `text`, an enum whose `type` is not an
-identifier family whatever its members spell, a kind, `uuid`, `date`, `bytes`, …; an enum over an identifier family
-takes its members' shared token class instead, so `[true false]` is boolean-class) — plus `brace` (records **and**
-maps: both are `{...}` and `{}` is ambiguous between them, so calling them distinct would promise a
-discrimination the wire can't deliver) and `bracket` (arrays and tuples). A variant classifies through its
-§8.3 alias chain (an alias is its target; a cycle has no terminal, so no class). No class at all —
-`rational`/`complex` (whose typed forms straddle classes), `value`, `void`, a mixed-class enum, a declared instance (its
-membership is a closure, not a shape), a nested choice, an unresolved name — makes the choice `false`, the
-conservative side. §5.4 adds two kinds to that list by the same straddling, judged across encodings: an approximate
-atom whose `allow_nan` or `allow_infinity` is true (a NaN is a number token in TSON text and a string in JSON, so
-numeric.tn's `float32`/`float64` as declared have no class, and narrowing both facets to false restores `number`), and a
-map whose key type is not "a type a single scalar token denotes by its content — an atom-family instance or an enum,
-`value` and `void` excepted" (a compound key has no single-token spelling, so JSON writes the map in pairs form, an
-array). This is what makes `disjoint` class-stable: every classed type's values land in its class in every encoding,
-so a choice's untagged values are one set whichever encoding reads it, and no encoding needs a second condition.
+§4's three scalar classes — `boolean`, `number` (every number-carried family: an `integer` and a `decimal`
+are one class, so never disjoint), `string` (every string-carried family: `text`, a kind, `uuid`, `date`, `bytes`,
+`rational`, `complex`, …; an enum takes its members' shared token class, so `[true false]` is boolean-class) — plus
+`brace` (records **and** maps: both are `{...}` and `{}` is ambiguous between them, so calling them distinct would
+promise a discrimination the wire can't deliver) and `bracket` (arrays and tuples). A variant classifies through its
+§8.3 alias chain (an alias is its target; a cycle has no terminal, so no class). No class at all — an atom carried as
+a number and as a string, `value`, `void`, a mixed-class enum, a declared instance (its membership is a closure, not a
+shape), a nested choice, a map whose key type is not "a type a single scalar token denotes by its content" (JSON
+writes it in pairs form, an array), an unresolved name — makes the choice `false`, the conservative side. The class
+following the carriage is what makes `disjoint` class-stable: every classed type's values land in its class in every
+encoding, so a choice's untagged values are one set whichever encoding reads it, and no encoding needs a second
+condition. Lost: a class per family stated beside its carriage, two facts that could disagree.
 
 A `void` variant never gets that far: `(T | void)` confuses optionality, which belongs to the position (`?`, `_`),
 with choice.

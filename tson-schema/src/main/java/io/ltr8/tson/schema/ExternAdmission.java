@@ -73,7 +73,7 @@ public record ExternAdmission(ExternTarget.Landing landing, Map<String, Admitted
             String terminal = linked.terminal(written);
             Optional<ExternTarget.Landing> through = linked.landing(written);
             Top reached = through.map(ExternTarget.Landing::definition)
-                    .orElse(linked.entries().get(terminal));
+                    .orElse(linked.value(terminal));
             if (reached == null || through.isEmpty() && reached instanceof Extern) {
                 continue;
             }

@@ -79,14 +79,14 @@ final class ChoiceReader {
      */
     private static Map<String, TypeExpr> selection(ChoiceBody body, ValueReaderContext context,
                                                    Map<String, List<String>> ambiguous) {
-        var entries = context.linked().entries();
+        TsonSchema linked = context.linked();
         List<TypeRef> named = body.variants().stream().flatMap(variant -> TypeExpr.named(variant).stream()).toList();
-        ChoiceSelection selection = ChoiceSelection.of(context.linked(), named,
-                variant -> Subsumption.admitting(List.of(AliasChain.terminal(variant.name(), entries::get)),
+        ChoiceSelection selection = ChoiceSelection.of(linked, named,
+                variant -> Subsumption.admitting(List.of(AliasChain.terminal(variant.name(), linked::value)),
                         context.namesMeaning()),
                 variant -> {
-                    String terminal = AliasChain.terminal(variant.name(), entries::get);
-                    Top definition = entries.get(terminal);
+                    String terminal = AliasChain.terminal(variant.name(), linked::value);
+                    Top definition = linked.value(terminal);
                     return definition == null ? List.of()
                             : Subsumption.admitting(context.subtypesOf(terminal, definition), context.namesMeaning());
                 });
@@ -96,10 +96,10 @@ final class ChoiceReader {
 
     /** The variants that are choices at the end of their alias chains (§8.3), an extern not followed. */
     private static Set<TypeExpr> choices(ChoiceBody body, ValueReaderContext context) {
-        var entries = context.linked().entries();
+        TsonSchema linked = context.linked();
         Set<TypeExpr> choices = new LinkedHashSet<>();
         for (TypeRef variant : body.variants().stream().flatMap(v -> TypeExpr.named(v).stream()).toList()) {
-            if (entries.get(AliasChain.terminal(variant.name(), entries::get)) instanceof ChoiceBody) {
+            if (linked.value(AliasChain.terminal(variant.name(), linked::value)) instanceof ChoiceBody) {
                 choices.add(variant);
             }
         }
@@ -120,10 +120,10 @@ final class ChoiceReader {
         for (TypeExpr variant : body.variants()) {
             // An extern variant is classified at the entry it lands on, in the namespace that holds it (§5.13).
             Optional<DiscriminationClass> variantClass = variant instanceof TypeRef reference
-                    ? linked.landing(reference.name()).map(end -> DiscriminationClass.of(end.in().registry().atoms(),
-                            end.name(), end.in().entries()::get)).orElseGet(() -> DiscriminationClass.of(
-                            linked.registry().atoms(), variant, linked.entries()::get))
-                    : DiscriminationClass.of(linked.registry().atoms(), variant, linked.entries()::get);
+                    ? linked.landing(reference.name()).map(end -> DiscriminationClass.of(end.in().compiledAtoms(),
+                            end.name(), end.in()::value)).orElseGet(() -> DiscriminationClass.of(
+                            linked.compiledAtoms(), variant, linked::value))
+                    : DiscriminationClass.of(linked.compiledAtoms(), variant, linked::value);
             if (variantClass.isEmpty() || byClass.putIfAbsent(variantClass.get(), variant) != null) {
                 return Map.of(); // a classless variant, or two variants sharing a class -> keep the tag
             }

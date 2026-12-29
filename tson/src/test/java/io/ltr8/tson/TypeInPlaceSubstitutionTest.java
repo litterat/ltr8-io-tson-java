@@ -106,7 +106,7 @@ class TypeInPlaceSubstitutionTest {
     }
 
     private static io.ltr8.tson.schema.meta.Namespace<Top> entries() {
-        return tson().resolve(SCHEMA).entries();
+        return tson().resolve(SCHEMA).asSchemaValue();
     }
 
     private static String document(String root, String body) {
@@ -209,7 +209,7 @@ class TypeInPlaceSubstitutionTest {
      */
     @Test
     void theExplicitSpellingAndTheSugarAreOneResolvedForm() {
-        var entries = BundledTson.of().resolve(SPELLINGS).entries();
+        var entries = BundledTson.of().resolve(SPELLINGS).asSchemaValue();
         RecordBody explicit = (RecordBody) entries.get("explicit");
         RecordBody sugar = (RecordBody) entries.get("sugar");
         for (String field : List.of("a", "m", "s", "r", "b")) {
@@ -225,7 +225,7 @@ class TypeInPlaceSubstitutionTest {
      */
     @Test
     void noConstructorsApplicationStandsInResolvedOutput() {
-        var entries = BundledTson.of().resolve(SPELLINGS).entries();
+        var entries = BundledTson.of().resolve(SPELLINGS).asSchemaValue();
         for (String name : entries.keySet()) {
             Top value = entries.get(name);
             List<ApplyBody> held = new ArrayList<>();

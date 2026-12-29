@@ -26,3 +26,16 @@ include("tson-cli")
 include("tson")
 include("tson-json")
 
+// The formats this tree reads are in no release of these libraries yet, so each is built from the commit
+// scripts/fetch-references.sh pins, never from a released jar. This stands until they are released, when the pins
+// give way to versions.
+for (library in listOf(
+    "ltr8-number-java", "ltr8-uuid-java", "ltr8-bytes-java", "ltr8-jsonpointer-java", "ltr8-datetime-java",
+    "ltr8-http-java", "ltr8-internet-java", "ltr8-unicode-identifier-java",
+)) {
+    val checkout = rootDir.resolve(".references/$library")
+    if (!checkout.resolve("settings.gradle.kts").isFile) {
+        throw GradleException("$checkout is missing: run scripts/fetch-references.sh")
+    }
+    includeBuild(checkout)
+}

@@ -1,11 +1,16 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.bind.annotation.AnnotatedMap;
 import io.ltr8.tson.base.ProcessorConfig;
+import io.ltr8.tson.schema.Entry;
+import io.ltr8.tson.schema.KernelNames;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
+import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.bundled.BundledLibraries;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -31,8 +36,15 @@ public final class AsLinked {
 
     public static TsonSchema of(TsonResolvedSchema schema, Map<String, String> entryOrigins,
                                 TsonSchemaRegistry registry) {
-        return new TsonSchema(schema.id(), schema.imports(), schema.entries(), schema.bootstrap(),
-                schema.facts(), schema.restatements(), entryOrigins, Map.of(), Map.of(), registry,
-                schema.contentHash());
+        AnnotatedMap<String, Entry> entries = new AnnotatedMap<>();
+        schema.entries().annotatedEntrySet().forEach(held -> {
+            String name = held.getKey().value();
+            Entry entry = Entry.of(held.getValue()).withFacts(schema.factsOf(name))
+                    .withRestatements(schema.restatements().getOrDefault(name, List.of()));
+            entries.put(name, entryOrigins.containsKey(name) ? entry.withOrigin(entryOrigins.get(name)) : entry,
+                    held.getKey().annotations());
+        });
+        return new TsonSchema(schema.id(), schema.imports(), new Namespace<>(KernelNames.SCHEMA, entries),
+                schema.bootstrap(), registry, schema.contentHash());
     }
 }

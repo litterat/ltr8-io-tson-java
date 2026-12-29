@@ -32,7 +32,7 @@ class ValueReaderFactoryRegistryTest {
         List<String> gaps = new ArrayList<>();
         for (String id : BundledLibraries.LIBRARIES.stream().map(TsonLibrary::id).toList()) {
             TsonSchema linked = tson.loader().loadVocabulary(id).schema();
-            for (Map.Entry<String, Top> entry : linked.entries().entrySet()) {
+            for (Map.Entry<String, Top> entry : linked.asSchemaValue().entrySet()) {
                 Top body = entry.getValue();
                 if (body instanceof Alias || body instanceof Extern || body instanceof ValueEntry
                         || body instanceof IncompleteEntry) {

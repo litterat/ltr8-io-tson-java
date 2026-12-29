@@ -1,66 +1,71 @@
 package io.ltr8.tson.compiler.reader;
 
-import java.util.Optional;
-
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.LimitExceededException;
-import io.ltr8.tson.schema.resolved.SlotType;
-import io.ltr8.unicode.identifier.IdentifierProfile;
 import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.ast.TokenValue;
-import io.ltr8.tson.schema.atom.AtomParsers;
-import io.ltr8.tson.schema.atom.AtomRefusal;
-import io.ltr8.tson.schema.atom.AtomType;
-import io.ltr8.tson.schema.meta.ValueRef;
-import io.ltr8.tson.schema.meta.RefBody;
 import io.ltr8.tson.compiler.atom.RawTokenParser;
-import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.compiler.stream.EventSkip;
 import io.ltr8.tson.compiler.stream.TokenEvent;
 import io.ltr8.tson.compiler.stream.TsonEvent;
-import io.ltr8.tson.schema.unicode.IdentifierType;
+import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.encoding.atom.AtomReads;
+import io.ltr8.tson.schema.atom.AtomBindException;
+import io.ltr8.tson.schema.atom.AtomRefusal;
+import io.ltr8.tson.schema.atom.AtomTypeException;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
+import io.ltr8.tson.schema.atom.constructor.KernelAtoms;
+import io.ltr8.tson.schema.meta.RefBody;
+import io.ltr8.tson.schema.meta.Token;
 import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.tson.schema.meta.ValueRef;
+import io.ltr8.tson.schema.resolved.SlotType;
+import io.ltr8.tson.schema.unicode.IdentifierType;
+import io.ltr8.unicode.identifier.IdentifierProfile;
+import java.lang.invoke.MethodHandle;
 
 /**
- * Adapts an {@code atom} {@link AtomType} into a {@link TsonTypeReader} -- this package's own copy
- * of {@code reader.AtomTypeParser}, not a reuse of it. Deliberately duplicated rather than shared:
- * {@code reader.TsonParserFactoryRegistry} is going away and some of these classes may move again
- * before this package settles, so everything it needs stays self-contained here in the meantime
- * rather than reaching back into {@code reader}.
+ * A position typed by an atom, read through the {@link RuntimeAtom} the position's type is ({@link #atomOf}). Tree
+ * mode reads the atom's natural value; a bound position reads what its target
+ * declares, bound once when the reader is built ({@link #boundTo}).
  *
- * <p>Every atom-family {@link ValueReaderFactory} lives here too, as a {@code static final}
- * constant, one per constructor name -- see {@link ValueReaderFactoryRegistry} for where they
- * actually get registered. None of these resolves a child through {@code context} (an atom has none): the atom
- * factory finds its parser in {@link ValueReaderContext#atoms}, keyed on {@code name} for the one entry whose parser
- * is ({@link AtomParsers#forEntry}).
+ * <p>Every atom-family {@link ValueReaderFactory} lives here too, as a {@code static final} constant -- see {@link
+ * ValueReaderFactoryRegistry} for where they are registered. None resolves a child through {@code context}: an atom
+ * has none.
  */
 final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
 
     /**
-     * <b>One factory for every atom family</b>, because the mapping from a resolved body to the parser that
-     * reads it is {@link AtomParsers}' and there is no second opinion to have about it. A constant per family doing
-     * {@code new XParser((XType) definition)} would be a table restating {@code AtomParsers.forType}
-     * entry for entry, and two tables are what lets a family be present in one and missing from the other.
-     *
-     * <p>{@link ValueReaderFactoryRegistry} registers it under each constructor name: what is shared is the
-     * mapping, not the registration, and a name that reaches here with a body no atom parses is a
-     * fault rather than an author error -- the registry only routes here for names that are atoms.
+     * <b>One factory for every atom family</b>, because which atom a body is the vocabulary's constructors decide, and
+     * there is no second opinion to have about it. {@link ValueReaderFactoryRegistry} registers it under each
+     * constructor name, and a name that reaches here with a body no constructor builds is a fault rather than an
+     * author error.
      */
-    static final ValueReaderFactory ATOM = (name, definition, context) -> AtomParsers
-            .forEntry(context.atoms(), name, definition, context.linked().enumForm(name))
-            .<TsonTypeReader<?>>map(parser -> new AtomTypeReader<>(context.authoredName(name, definition), parser,
-                    context.locationOf(name), namesProfile(definition),
-                    definition instanceof RefBody kind && kind.namesTypes() ? kind.of().name() : null,
-                    definition instanceof RefBody reference && !reference.namesTypes() ? reference.of().name() : null,
-                    AtomParsers.inSchemaDocument(definition).orElse(null)))
-            .orElseThrow(() -> new IllegalStateException(
-                    "'" + name + "' is registered as an atom but its body has no parser: " + definition));
+    static final ValueReaderFactory ATOM = (name, definition, context) -> new AtomTypeReader<>(
+            context.authoredName(name, definition), atomOf(name, definition, context.linked()), null,
+            context.locationOf(name),
+            namesProfile(definition),
+            definition instanceof RefBody kind && kind.namesTypes() ? kind.of().name() : null,
+            definition instanceof RefBody reference && !reference.namesTypes() ? reference.of().name() : null,
+            KernelAtoms.inSchemaDocument(definition).orElse(null), null, false);
+
+    /**
+     * {@link AtomReads#atomOf}, asked once, when the reader is built.
+     *
+     * @throws IllegalStateException where no constructor of the vocabulary builds the definition, or its constructor
+     *         refuses it as incoherent
+     */
+    static RuntimeAtom<?, ?> atomOf(String name, Top definition, TsonSchema linked) {
+        return AtomReads.atomOf(name, definition, linked).orElseThrow(() ->
+                new IllegalStateException("'" + name + "' reached a reader as an atom no constructor of the "
+                        + "vocabulary builds: " + definition));
+    }
 
     /**
      * {@code void_type}: not a scalar at all -- its contract admits only the void sentinel {@code _}, never a
-     * token -- so it bypasses {@link AtomType} via {@link VoidReader}. Keyed on the constructor, so the
+     * token -- so it reads through no atom, by {@link VoidReader}. Keyed on the constructor, so the
      * kernel's {@code void} and core's sibling read alike.
      */
     static final ValueReaderFactory VOID = (name, definition, context) ->
@@ -69,9 +74,9 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
     /**
      * The schema entry's own declared name -- the <em>declaration's</em>, not the built-in it refines, so a
      * {@code TYPE_MISMATCH} against {@code my_percentage => !integer ^ { min: 0  max: 100 }} names {@code
-     * my_percentage}, which is what its author wrote and can act on. There is no name on {@link AtomType} to
-     * use instead (one {@code IntegerParser} serves {@code int8}..{@code int256} and every refinement of
-     * them), so it has to come from the entry, which every {@link ValueReaderFactory} is handed anyway.
+     * my_percentage}, which is what its author wrote and can act on. An atom carries no name (one constructor
+     * builds {@code int8}..{@code int256} and every refinement of them), so it comes from the entry, which every
+     * {@link ValueReaderFactory} is handed anyway.
      *
      * <p>Where it is {@code null} the family's own sentence stands alone, and the position the diagnostic carries
      * says where.
@@ -85,8 +90,13 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
      */
     private final String name;
 
-    private final AtomType<T> delegate;
     private final SchemaLocation schemaLocation;
+
+    /** The atom of the position, whose natural value a read with no target produces. */
+    private final RuntimeAtom<?, ?> atom;
+
+    /** The read of {@link #atom} as the target a bound position declares, {@code (CharSequence)Object}, or null. */
+    private final MethodHandle bound;
 
     /**
      * The profile of an identifier family, whose values are names ([TSON-DATA] §8.2), or {@code null} for every
@@ -105,16 +115,24 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
     private final String refOf;
 
     /**
-     * What a kind or a reference reads in a schema document's value ({@link AtomParsers#inSchemaDocument}), or {@code
+     * What a kind or a reference reads in a schema document's value ({@link KernelAtoms#inSchemaDocument}), or {@code
      * null} for every other atom: the name's grammar alone, the name recorded for the link to judge.
      */
-    private final AtomType<T> inSchemaDocument;
+    private final RuntimeAtom<?, ?> inSchemaDocument;
+
+    /** {@link #inSchemaDocument}'s read as the bound target, or null where the position is not bound. */
+    private final MethodHandle inSchemaBound;
+
+    /**
+     * Whether this reads the token rather than its text: a {@link Token}, which records the spelling §8's resolved form
+     * carries, and is the text encoding's own, no atom of the vocabulary.
+     */
+    private final boolean token;
 
     /** {@code body}'s profile when it is an identifier family -- its constructor IS-A {@code identifier_type}. */
     private static IdentifierProfile namesProfile(Top body) {
         return body instanceof IdentifierType identifier ? identifier.profile() : null;
     }
-
 
     /** Whether this reads a type's name -- a position a {@code TypeRef} target holds by name. */
     boolean readsAKind() {
@@ -129,6 +147,24 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
     /** The type a reference's values are of, for a message: {@code method}. */
     String refOf() {
         return refOf;
+    }
+
+    /** The atom of the position, which a value read here is compared by; null for a token. */
+    RuntimeAtom<?, ?> atom() {
+        return atom;
+    }
+
+    /**
+     * The atom {@code reader} reads through, past a subsumption guard and a tree's node, or null where it reads none --
+     * a structure, a token, or a bound position whose value the target's bridge or box carries, which compares as
+     * its class does.
+     */
+    static RuntimeAtom<?, ?> atomAt(TsonTypeReader<?> reader) {
+        return switch (RecordAbstractReader.unwrapped(reader)) {
+            case AtomTypeReader<?> atom -> atom.atom;
+            case AtomTreeReader node -> atomAt(node.delegate());
+            case null, default -> null;
+        };
     }
 
     /**
@@ -147,57 +183,78 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
                 + "there");
     }
 
-    /** A reader over an {@link AtomType} chosen by the caller rather than by the declaration's own body. */
-    static <T> AtomTypeReader<T> of(String name, AtomType<T> delegate, SchemaLocation schemaLocation) {
-        return new AtomTypeReader<>(name, delegate, schemaLocation, null, null, null, null);
+    /** A reader of the token itself, as written, at a slot whose bound component is a {@link Token}. */
+    static AtomTypeReader<Token> token(String name, SchemaLocation schemaLocation) {
+        return new AtomTypeReader<>(name, null, null, schemaLocation, null, null, null, null, null, true);
     }
 
     /**
-     * {@inheritDoc} <p>Shares the parser and the location; only the name differs. Built once when a
-     * composite reader wires an aliased child, never on a read -- see {@link UseSite}.
+     * {@inheritDoc} <p>Shares the atom and the location; only the name differs. Built once when a composite reader
+     * wires an aliased child, never on a read -- see {@link UseSite}.
      */
     @Override
     public TsonTypeReader<?> renamed(String displayName) {
-        return new AtomTypeReader<>(displayName, delegate, schemaLocation, names, kindOf, refOf, inSchemaDocument);
+        return new AtomTypeReader<>(displayName, atom, bound, schemaLocation, names, kindOf, refOf,
+                inSchemaDocument, inSchemaBound, token);
     }
 
     /**
-     * Whether this atom reads the token rather than its text: {@code Token}, which records the spelling §8's resolved
-     * form carries. Such a position is already specialised, by {@code tokenAware}, and binding a target over it would
-     * hand the family the decoded text and lose the form that was the point of claiming it.
+     * Whether this reads the token rather than its text. Such a position is already specialised, by {@code
+     * tokenAware}, and binding a target over it would hand it the decoded text and lose the form that was the point
+     * of claiming it.
      */
     boolean readsTheTokenItself() {
-        return delegate instanceof RawTokenParser;
+        return token;
     }
 
     /**
-     * This position reading into {@code wire}, or empty where the family produces nothing that reaches it
-     * (§5.2). The family binds the target once, here, so a read carries no target and the
-     * disagreement is a compile-time one -- see {@link AtomType#boundTo}.
+     * This position reading into {@code wire}, bound once, here, so a read carries no target and the disagreement is a
+     * compile-time one.
      *
      * <p><b>The name is kept.</b> Binding a target changes what the position produces and not what the author wrote,
      * so a diagnostic still names the declaration it came from -- {@code meta.type_name}, not the field that happens
      * to hold one.
+     *
+     * @throws AtomBindException where the atom reads nothing that reaches {@code wire} without loss
      */
-    Optional<TsonTypeReader<?>> boundTo(Class<?> wire) {
-        return delegate.boundTo(wire).map(bound -> new AtomTypeReader<>(name, bound, schemaLocation, names, kindOf,
-                refOf, inSchemaDocument == null ? null : inSchemaDocument.boundTo(wire).orElse(null)));
+    TsonTypeReader<?> boundTo(Class<?> wire) throws AtomBindException {
+        if (token) {
+            if (wire.isAssignableFrom(Token.class)) {
+                return this;
+            }
+            throw new AtomBindException("a token is read as a " + Token.class.getName() + ", which "
+                    + wire.getName() + " cannot hold");
+        }
+        MethodHandle read = AtomReads.bound(atom, wire);
+        MethodHandle schemaNames = null;
+        if (inSchemaDocument != null) {
+            try {
+                schemaNames = AtomReads.bound(inSchemaDocument, wire);
+            } catch (AtomBindException judgedInstead) {
+                // A target the grammar alone cannot fill reads a schema document's name as a data document's is read.
+            }
+        }
+        return new AtomTypeReader<>(name, atom, read, schemaLocation, names, kindOf, refOf,
+                schemaNames == null ? null : inSchemaDocument, schemaNames, false);
     }
 
-    @SuppressWarnings("unchecked")
-    private AtomTypeReader(String name, AtomType<T> delegate, SchemaLocation schemaLocation,
-                           IdentifierProfile names, String kindOf, String refOf, AtomType<?> inSchemaDocument) {
+    private AtomTypeReader(String name, RuntimeAtom<?, ?> atom, MethodHandle bound,
+                           SchemaLocation schemaLocation, IdentifierProfile names, String kindOf, String refOf,
+                           RuntimeAtom<?, ?> inSchemaDocument, MethodHandle inSchemaBound, boolean token) {
         this.name = name;
-        this.delegate = delegate;
-        this.inSchemaDocument = (AtomType<T>) inSchemaDocument;
+        this.atom = atom;
+        this.bound = bound;
         this.schemaLocation = schemaLocation;
         this.names = names;
         this.kindOf = kindOf;
         this.refOf = refOf;
+        this.inSchemaDocument = inSchemaDocument;
+        this.inSchemaBound = inSchemaBound;
+        this.token = token;
     }
 
-
     @Override
+    @SuppressWarnings("unchecked") // what the atom, or its read bound to the target, produces is this reader's T
     public T read(TsonReadContext ctx) {
         ctx = ctx.underDeclaration(schemaLocation);
         EventSkip.annotationsAndTypeRef(ctx);
@@ -211,12 +268,14 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
         }
         ctx.next();
         String text = event.text();
-        TokenValue tokenValue = new TokenValue(text, event.form());
-        if (inSchemaDocument != null && ctx.readsSchemaNames()) {
-            // A name in a schema document resolves in the schema being resolved: its grammar is read here, and it
-            // is recorded for that schema's link to judge.
-            try {
-                T value = inSchemaDocument.read(tokenValue.text());
+        if (token) {
+            return (T) RawTokenParser.INSTANCE.read(new TokenValue(text, event.form()));
+        }
+        try {
+            if (inSchemaDocument != null && ctx.readsSchemaNames()) {
+                // A name in a schema document resolves in the schema being resolved: its grammar is read here, and it
+                // is recorded for that schema's link to judge.
+                Object value = decode(inSchemaDocument, inSchemaBound, text);
                 switch (value) {
                     case io.ltr8.tson.schema.meta.TypeRef reference -> ctx.heldByName(reference, slotType(), null);
                     // A value's reference is the cell the link delivers what its name reaches into.
@@ -224,39 +283,20 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
                             slotType(), cell);
                     default -> ctx.heldByName(io.ltr8.tson.schema.meta.TypeRef.of(text), slotType(), null);
                 }
-                return value;
-            } catch (UnsupportedOperationException gap) {
-                ctx.report(Diagnostic.Code.NOT_IMPLEMENTED, gap.getMessage(), "a value this library can judge", text);
-                return null;
-            } catch (LimitExceededException limit) {
-                throw limit.at(event.position());
-            } catch (AtomTypeException ex) {
-                AtomRefusal refusal = AtomRefusal.of(ex, text, Object.class);
-                refusal = name == null ? refusal : refusal.named(name);
-                ctx.report(refusal.code(), refusal.message(), refusal.expected(), refusal.actual());
-                return null;
+                return (T) value;
             }
-        }
-        try {
-            // `Token` keeps the token, recording the spelling §8's resolved form carries. Every family is a function
-            // of the text alone (§5.1).
-            if (delegate instanceof RawTokenParser raw) {
-                @SuppressWarnings("unchecked")
-                T token = (T) raw.read(tokenValue);
-                return token;
-            }
-            T value = delegate.read(tokenValue.text());
+            Object value = decode(atom, bound, text);
             // Hygiene judges the name the value is, in its type's normalization form, not the spelling.
             if (names == null) {
-                return value;
+                return (T) value;
             }
             if (value instanceof io.ltr8.tson.schema.meta.TypeRef reference) {
-                return ctx.refusesName(reference.name(), names) ? null : value;
+                return ctx.refusesName(reference.name(), names) ? null : (T) value;
             }
             if (value instanceof ValueRef<?> reference) {
-                return ctx.refusesName(reference.name(), names) ? null : value;
+                return ctx.refusesName(reference.name(), names) ? null : (T) value;
             }
-            return ctx.refusesName(value instanceof String named ? named : text, names) ? null : value;
+            return ctx.refusesName(value instanceof String named ? named : text, names) ? null : (T) value;
         } catch (UnsupportedOperationException gap) {
             // A value this library cannot judge yet, such as a value named through a FIXED field.
             ctx.report(Diagnostic.Code.NOT_IMPLEMENTED, gap.getMessage(), "a value this library can judge", text);
@@ -273,5 +313,9 @@ final class AtomTypeReader<T> implements TsonTypeReader<T>, UseSite.Renamed {
             ctx.report(refusal.code(), refusal.message(), refusal.expected(), refusal.actual());
             return null;
         }
+    }
+
+    private static Object decode(RuntimeAtom<?, ?> atom, MethodHandle bound, String text) {
+        return bound == null ? atom.read(text) : AtomReads.read(bound, text);
     }
 }

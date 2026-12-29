@@ -128,8 +128,17 @@ class CrossEncodingParityTest {
               labelled    => { l: port_text }
               loose_slot  => ( float64 | text )
               loosened    => { f: loose_slot }
+              finite      => !float64 ^ { allow_nan: false  allow_infinity: false }
+              finite_slot => ( finite | text )
+              finitely    => { f?: finite_slot  g?: finite }
+              ratio_slot  => ( rational | int32 )
+              cplx_slot   => ( complex | int32 )
+              ratio_text  => ( rational | text )
+              ratioed     => { r?: ratio_slot  c?: cplx_slot  t?: ratio_text }
               tenth       => !float64 ^ { min: -1  max: 0.1 }
               tenths      => { f: tenth }
+              under_tenth => !float64 ^ { exclusive_max: 0.1 }
+              under_tenths => { f: under_tenth }
               pet       => abstract { pet_type: text =?  name: text }
               dog       => pet & { pet_type?: = "dog"  breed: text }
               cat       => pet & { pet_type?: = "cat"  indoor: boolean }
@@ -534,6 +543,18 @@ class CrossEncodingParityTest {
         bothAccept("kennel", "{ p: { pet_type: cat  name: Tom  indoor: \"true\" } }",
                 """
                         {"p": {"pet_type": "cat", "name": "Tom", "indoor": "true"}}""");
+    }
+
+    /**
+     * [TSON-JSON] §5.2: a number's lexeme is matched against the members too, so a number no member spells is a value
+     * the enum does not admit, as the token is in TSON text -- never a wrong-form refusal.
+     */
+    @Test
+    void aNumberAtAnEnumIsMatchedOnItsLexemeInBothEncodings() {
+        sameVerdict("screened", "{ h: 42 }", "{\"h\": 42}");
+        sameVerdict("kennel", "{ p: { pet_type: cat  name: Tom  indoor: 1 } }",
+                """
+                        {"p": {"pet_type": "cat", "name": "Tom", "indoor": 1}}""");
     }
 
     /** And the selection is a selection: the other pin reaches the other member's fields. */
@@ -1213,27 +1234,85 @@ class CrossEncodingParityTest {
     }
 
     /**
-     * Core's {@code float64} admits NaN and the infinities, which straddle classes across the encodings, so
-     * [TSON-SCHEMA] §5.4 gives it no class and {@code ( float64 | text )} is not disjoint: an untagged value is
+     * A float is carried as a number or a string whatever its facets, so it has no class and {@code ( float64 | text
+     * )} is not disjoint, nor is the same choice over a float narrowing both special-value facets: an untagged value is
      * refused in both, a finite number and a string alike.
      */
     @Test
-    void aFloatAdmittingSpecialsNeedsTheTagInBoth() {
-        sameVerdict("loosened", """
-                { f: 1.5 }""", """
-                {"f": 1.5}""");
-        sameVerdict("loosened", """
-                { f: "hi" }""", """
-                {"f": "hi"}""");
+    void aFloatNeedsTheTagInBothWhateverItsFacets() {
+        for (String root : List.of("loosened", "finitely")) {
+            sameVerdict(root, """
+                    { f: 1.5 }""", """
+                    {"f": 1.5}""");
+            sameVerdict(root, """
+                    { f: "hi" }""", """
+                    {"f": "hi"}""");
+        }
     }
 
-    /** A float's bound is judged on the value as written, orders the infinities and admits no NaN, in both. */
+    /** A float narrowing both special-value facets still reads its string content, a hex-float among it, in both. */
     @Test
-    void aFloatBoundIsJudgedOnTheValueAsWrittenInBoth() {
-        bothAccept("tenths", "{ f: 0.1 }", """
-                {"f": 0.1}""");
-        for (String refused : List.of("0.10000000000000000001", "\".nan\"", "\".inf\"", "\"-.inf\"")) {
+    void aNarrowedFloatReadsAStringInBoth() {
+        for (String admitted : List.of("1.5", "\"1.5\"", "\"0x1p3\"")) {
+            bothAccept("finitely", "{ g: " + admitted + " }", "{\"g\": " + admitted + "}");
+        }
+        for (String refused : List.of("\".inf\"", "\".nan\"", "\"hi\"")) {
+            sameVerdict("finitely", "{ g: " + refused + " }", "{\"g\": " + refused + "}");
+        }
+    }
+
+    /**
+     * A float's bound is rounded onto the grid and judges the rounded value, orders the infinities and admits no NaN,
+     * in both.
+     */
+    @Test
+    void aFloatBoundIsJudgedOnTheValueRoundedToTheGridInBoth() {
+        for (String admitted : List.of("0.1", "0.10000000000000000001")) {
+            bothAccept("tenths", "{ f: " + admitted + " }", "{\"f\": " + admitted + "}");
+        }
+        for (String refused : List.of("0.1000001", "\".nan\"", "\".inf\"", "\"-.inf\"")) {
             sameVerdict("tenths", "{ f: " + refused + " }", "{\"f\": " + refused + "}");
+        }
+        bothAccept("under_tenths", "{ f: 0.0999999 }", """
+                {"f": 0.0999999}""");
+        sameVerdict("under_tenths", "{ f: 0.09999999999999999999 }", """
+                {"f": 0.09999999999999999999}""");
+    }
+
+    /**
+     * A rational and a complex are carried as strings, so each is string-class: beside {@code int32} the choice is
+     * disjoint and a string goes to the rational or complex variant, a number to {@code int32}; beside {@code text} it
+     * needs the tag.
+     */
+    @Test
+    void aRationalAndAComplexAreStringClassInBoth() {
+        bothAccept("ratioed", "{ r: \"2/3\" }", "{\"r\": \"2/3\"}");
+        bothAccept("ratioed", "{ r: 3 }", "{\"r\": 3}");
+        bothAccept("ratioed", "{ c: \"3+4i\" }", "{\"c\": \"3+4i\"}");
+        bothAccept("ratioed", "{ c: \"3\" }", "{\"c\": \"3\"}");
+        bothAccept("ratioed", "{ c: 3 }", "{\"c\": 3}");
+        sameVerdict("ratioed", "{ t: \"2/3\" }", "{\"t\": \"2/3\"}");
+    }
+
+    /**
+     * Written back at a disjoint choice, a rational or complex value reads to its own variant again: neither family
+     * writes a text a number token spells, so the string a value is carried as stays string-class.
+     */
+    @Test
+    void aRationalOrAComplexWrittenAtADisjointChoiceReadsBackInBoth() {
+        Json json = Json.of(TSON.schemaRegistry());
+        Map<String, String> writes = Map.of("{ r: \"6/2\" }", "r: !rational \"6/2\"",
+                "{ c: \"3\" }", "c: !complex \"3+0i\"", "{ c: \"2.5\" }", "c: !complex \"2.5+0i\"");
+        writes.forEach((body, field) -> {
+            String written = TSON.treeWriter().toTson(TSON.treeReader().read(
+                    "!!import:\"%s\"\n!ratioed %s".formatted(ID, body)));
+            assertTrue(written.contains(field), written);
+            assertEquals(List.of(), TSON.validate("!!import:\"%s\"\n%s".formatted(ID, written)), written);
+        });
+        for (String body : List.of("{\"r\": \"6/2\"}", "{\"c\": \"3\"}", "{\"c\": \"2.5\"}")) {
+            String written = json.treeWriter().toJson(jsonTree("ratioed", body));
+            assertEquals(body.replace(" ", ""), written);
+            assertEquals(List.of(), json("ratioed", written), written);
         }
     }
 

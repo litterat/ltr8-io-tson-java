@@ -1,5 +1,6 @@
 package io.ltr8.tson;
 
+import io.ltr8.tson.schema.Entry;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.schema.TsonBundledSchemas;
@@ -36,11 +37,11 @@ class DirectDefinitionShapeTest {
     @Test
     void aSugarFormAtDeclarationPositionIsTheEntryItself() {
         var schema = resolve("dd1", "  text_list => [text]\n");
-        Top textList = schema.entries().get("text_list");
+        Top textList = schema.value("text_list");
 
         assertInstanceOf(io.ltr8.tson.schema.meta.ArrayBody.class, textList,
                 "the declaration is the array entry, not a hop to one");
-        assertEquals(java.util.Optional.of("meta.array"), schema.constructorOf("text_list"));
+        assertEquals(java.util.Optional.of("meta.array"), schema.entry("text_list").map(Entry::constructor));
     }
 
     // ── An application at declaration position is its own entry ──────────

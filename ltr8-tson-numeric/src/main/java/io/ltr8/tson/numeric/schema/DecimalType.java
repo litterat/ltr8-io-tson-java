@@ -17,7 +17,7 @@ import java.util.Optional;
 /**
  * numeric.tn's {@code decimal_type} constructor (§5.6's {@code number} atom -- SQL's exact
  * tier, ISO/IEC 11404 {@code scaled}). Pure constraint values, no parsing/validation behavior --
- * the library's {@code DecimalParser} holds one of these and does the actual
+ * the library's {@code DecimalTypeConstructor} builds the atom that does the actual
  * reading/writing.
  *
  * <p>Also an {@link Atom} variant: {@code number => !numeric.decimal_type {}} is a constructor-application
@@ -118,7 +118,7 @@ public record DecimalType(TypeChain chain,
      * this pair after.
      *
      * <p>{@code multiple_of: 0} is unsound rather than vacuous here, exactly as for {@link
-     * IntegerType} -- {@code DecimalParser} divides by it too.
+     * IntegerType} -- the atom divides by it too.
      */
     @Override
     public List<String> coherenceCheck() {
@@ -141,7 +141,7 @@ public record DecimalType(TypeChain chain,
      * facet's element type, and arrives as the {@link BigDecimal} that reader produced, kept exactly as written:
      * {@code 2.50} stays {@code 2.50}, §8.2's "recorded as written and compared as the value denoted", so the
      * comparison is {@code compareTo}, never {@code equals}. That one identity serves the three rules that ask
-     * about a member: the read ({@code DecimalParser}), the tightening ({@link #constraintsCheck}) and the
+     * about a member: the read ({@code DecimalTypeConstructor}), the tightening ({@link #constraintsCheck}) and the
      * coherence check above.
      */
     private static List<BigDecimal> readMembers(List<BigDecimal> written) {

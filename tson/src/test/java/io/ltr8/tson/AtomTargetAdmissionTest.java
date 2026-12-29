@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * A family binds the target its component wants, where the reader is built.
  *
- * <p>{@code AtomType.boundTo} is the seam -- this family reading into a given class, or empty where no
+ * <p>{@code AtomTypeReader.boundTo} is the seam -- this family reading into a given class, or empty where no
  * value of it ever reaches one. It is asked once, where the field is wired, so a read carries no target at
  * all and a component the family cannot fill is reported before any document exists rather than by a cast
  * failing inside a constructor, unclassified and past a collecting receiver.
@@ -117,12 +117,12 @@ class AtomTargetAdmissionTest {
     }
 
     /**
-     * {@code java.net.URL} never reaches {@code boundTo}: {@code ltr8-bind} finds no conversion for it and
+     * {@code java.net.URL} never reaches the atom: {@code ltr8-bind} finds no conversion for it and
      * refuses the class outright, a layer earlier. Worth pinning because the reason it is not admitted is a
      * different and older one than the reason it should not be -- {@code URI.toURL} is partial over this
      * family's value space, a {@code urn:}, a relative reference and a bare fragment all being valid
      * {@code uri}s and none a URL, so which documents bound would depend on the protocol handlers a JVM
-     * happens to carry. {@code UriParser.boundTo} states that; this states that nothing exercises it yet --
+     * happens to carry. The uri atom offers no read of one; this states that nothing asks it --
      * and that the refusal names the enclosing type rather than the component that caused it, the class
      * having failed to resolve as a whole, when the schema is compiled to bind.
      */
@@ -239,15 +239,41 @@ class AtomTargetAdmissionTest {
                 .read(doc("!t { n: 5 }"), IntAsBig.class).n());
     }
 
+    /** A text target holds a value as the document wrote it, once its type has judged it. */
+    @Test
+    void anIntegerFamilyBindsATextTargetAsWritten() {
+        assertEquals("0x50", tson("  t => { n: int32 }", IntAsString.class).objectReader()
+                .read(doc("!t { n: 0x50 }"), IntAsString.class).n());
+    }
+
+    public record FloatsAsDecimals(java.util.List<java.math.BigDecimal> n) {
+    }
+
     /**
-     * A target no numeric family reaches is refused where the schema meets the class. A number's wire form
-     * is a number, so a text target is not the same value rendered differently the way a {@code uri}'s is --
-     * it is a different reading, and the family declines it.
+     * A value bound as another class than its atom's natural type compares as the vocabulary compares that class: a
+     * float read into a {@code BigDecimal} is still one value however many trailing zeros it was written with.
      */
     @Test
-    void anIntegerFamilyRefusesATextTarget() {
-        BindMismatchException thrown = assertThrows(BindMismatchException.class,
-                () -> tson("  t => { n: int32 }", IntAsString.class).bindRegistry().get(ID));
-        assertTrue(thrown.getMessage().contains("cannot produce java.lang.String"), thrown.getMessage());
+    void aFloatBoundToBigDecimalIsUniqueByValueNotScale() {
+        Tson tson = tson("  prices => !meta.array { element_type: float64  unique_items: true }\n  t => { n: prices }",
+                FloatsAsDecimals.class);
+        assertEquals(2, tson.objectReader().read(doc("!t { n: [ 1.0 2.0 ] }"), FloatsAsDecimals.class).n().size());
+        assertThrows(ReadException.class,
+                () -> tson.objectReader().read(doc("!t { n: [ 1.0 1.00 ] }"), FloatsAsDecimals.class));
+    }
+
+    public record IrisAsText(java.util.List<String> n) {
+    }
+
+    /**
+     * And a text read from an {@code iri} compares as text does, under NFC ([TSON-DATA] §2.6): a composed and a
+     * decomposed spelling of one IRI are one element, though the strings differ.
+     */
+    @Test
+    void anIriBoundToTextIsUniqueUnderNfc() {
+        Tson tson = tson("  links => !meta.array { element_type: iri  unique_items: true }\n  t => { n: links }",
+                IrisAsText.class);
+        assertThrows(ReadException.class, () -> tson.objectReader().read(
+                doc("!t { n: [ \"https://x.test/caf\u00e9\" \"https://x.test/cafe\u0301\" ] }"), IrisAsText.class));
     }
 }

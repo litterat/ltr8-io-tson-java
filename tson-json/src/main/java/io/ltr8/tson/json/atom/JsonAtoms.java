@@ -2,69 +2,44 @@ package io.ltr8.tson.json.atom;
 
 import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassBridge;
+import io.ltr8.tson.encoding.atom.AtomReads;
+import io.ltr8.tson.encoding.atom.SchemalessAtomReads;
+import io.ltr8.tson.schema.atom.AtomLibrary;
 import io.ltr8.tson.schema.atom.AtomRefusal;
-import io.ltr8.tson.schema.atom.AtomType;
-import io.ltr8.tson.schema.atom.AtomVocabulary;
-import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.schema.atom.NumberNarrowing;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.stream.JsonEvent;
-
-import java.util.Optional;
 
 /**
  * One JSON leaf into one host value, at a {@link DataClassAtom} position.
  *
  * <p>The leaf half of the <em>bind</em> read, where the target class stands in for the schema: {@code
  * DataClassObjectReader} walks structure and hands each leaf here, so no reader that walks structure holds an
- * atom rule. A schema-directed position is {@code reader.AtomReader}'s instead, the schema naming the family
- * there where the host class names it here; both hand content to the same family parsers
- * ([TSON-JSON] §5.1), so neither holds an atom grammar of its own. {@link #describe} is the one thing the
- * two share: how a JSON event is named in a diagnostic's {@code actual}. Unexported, on the same terms as
- * {@code tson-compiler}'s own {@code atom} package -- a consumer names a value or a reader, never a parser.
+ * atom rule. A schema-directed position is {@code reader.AtomReader}'s instead, the schema naming the atom there
+ * where the host class names it here; both hand content to the atom ([TSON-JSON] §5.1), so neither holds an atom
+ * grammar of its own. {@link #describe} is the one thing the two share: how a JSON event is named in a diagnostic's
+ * {@code actual}.
  *
- * <p><b>The target picks the parser; the JSON kind decides only whether the content is admitted.</b> That
- * is [TSON-JSON] §4.1's schema-directed reading with the class standing in for the schema: there is no
- * untyped position in this encoding and no base type resolution under it, so
- * nothing here inspects a value to guess what it "is". A {@code JsonEvent.NumberValue} at an {@code int}
- * component faces {@code int32}'s own contract; the same event at a {@code BigDecimal} component faces
- * {@code number}'s and keeps every digit. The dispatch is on the target for a reason beyond symmetry --
- * §5.4's approximate families admit a JSON number <em>and</em> a JSON string through one parser, which a
- * switch on the leaf kind cannot express.
+ * <p><b>The target picks the atom; the JSON kind decides only whether the content is admitted.</b> That is
+ * [TSON-JSON] §4.1's schema-directed reading with the class standing in for the schema: there is no untyped position
+ * in this encoding and no base type resolution under it, so nothing here inspects a value to guess what it "is". The
+ * atom is the one {@link io.ltr8.tson.schema.atom.AtomVocabulary#atomReading} names for the class, which the text
+ * encoding's bind asks too, so a {@code UUID} component reads alike whichever encoding carried it; then its form
+ * says whether a JSON string or a JSON number reaches it. A {@code JsonEvent.NumberValue} at an {@code int}
+ * component faces {@code int32}'s own contract; the same event at a {@code BigDecimal} component faces {@code
+ * number}'s and keeps every digit; §5.4's approximate families admit a string too, for the special values. A
+ * string at a {@code BigInteger} is refused by kind: a class does not overrule the encoding's own kinds.
  *
- * <p><b>Exact or an error, never a silent round</b> (§3.1). The exact tier's own contracts do it: {@code
- * 1.5} at an {@code int} is a float form where §5.3 admits only an integer one, and {@code 2147483648} is
- * outside {@code int32}'s range -- two different refusals for two different reasons, which narrowing one
- * {@code BigDecimal} could not tell apart. {@code float} and {@code double} are the exception and are meant to be:
- * rounding onto the binary grid is the approximate families' own contract (§5.4).
+ * <p><b>Exact or an error, never a silent round</b> (§3.1). The exact tier's own contracts do it: {@code 1.5} at an
+ * {@code int} is a float form where §5.3 admits only an integer one, and {@code 2147483648} is outside {@code
+ * int32}'s range. {@code float} and {@code double} are the exception and are meant to be: rounding onto the binary
+ * grid is the approximate families' own contract (§5.4).
  *
- * <p><b>A bridged atom binds its serial type, then crosses.</b> {@code DataClassAtom.dataClass()} is the
- * type on the wire and {@code typeClass()} the one the class wants, so a bridged component is read as the
- * type its bridge declares and handed to {@code toObject}. That is how {@code ltr8-bind}'s own bridges --
- * an enum's, a {@code Pattern}'s -- are covered without naming one of them.
- *
- * <p><b>A string-content family is read by its own parser</b> (§5.1): the string's content is handed to the
- * atom's parser exactly as a TSON quoted token's text would be, and the target class picks which parser,
- * there being no type-ref to name one. {@link AtomVocabulary#forStringContent} is that lookup, and it is
- * the same index {@code DataClassObjectReader} consults on the text side when no type-ref supplies a name
- * -- one vocabulary, so a {@code UUID} component reads alike whichever encoding carried it. It is restricted
- * to §5.6's string-content families on purpose: the numeric families read from a JSON number and not from a
- * string, and letting {@code "123"} become a {@code BigInteger} because a field is declared one would let a
- * class overrule the encoding's own kinds.
- *
- * <p><b>The numeric families go through the same door</b>, by {@link AtomVocabulary#forNumberContent} --
- * the inverse of {@code IntegerParser.hostType}, so {@code int} reaches {@code int32} and {@code double}
- * reaches {@code float64}. What that buys over narrowing a host value the encoding chose: §5.3's contract
- * rejection is a rejection ({@code 1.0} at an {@code int} is not an integer, as the token {@code 1.0} is
- * not in text), §5.4's string-spelled special values reach the family that parses them,
- * and the atom's own {@code expected} reaches the diagnostic ({@code >= -128 and <= 127} rather than the
- * target's Java name).
- *
- * <p><b>There is no enum rule here, and that is not an omission.</b> {@code ltr8-bind} binds every plain
- * Java enum through {@code EnumStringBridge}, so an enum component arrives as a {@code String} atom whose
- * bridge does the lookup -- a rule matching constants by name in this class would never be reached, and a
- * rule that is never reached still has to be read by everyone who comes after it.
+ * <p><b>A bridged atom binds its serial type, then crosses.</b> {@code DataClassAtom.dataClass()} is the type on the
+ * wire and {@code typeClass()} the one the class wants, so a bridged component is read as the type its bridge
+ * declares and handed to {@code toObject}. That is how {@code ltr8-bind}'s own bridges -- an enum's, a {@code
+ * Pattern}'s -- are covered without naming one of them, and why there is no enum rule here.
  */
 public final class JsonAtoms {
 
@@ -75,9 +50,9 @@ public final class JsonAtoms {
      * {@code leaf} at {@code atom}'s type, read by the family {@code atoms} names for it, bridge applied. {@code null}
      * only where the leaf was JSON null.
      */
-    public static Object bind(AtomVocabulary atoms, JsonReadContext ctx, JsonEvent leaf, DataClassAtom atom) {
+    public static Object bind(SchemalessAtomReads reads, JsonReadContext ctx, JsonEvent leaf, DataClassAtom atom) {
         Class<?> wire = atom.dataClass();
-        Object value = leaf instanceof JsonEvent.NullValue ? null : bindTo(atoms, ctx, leaf, wire);
+        Object value = leaf instanceof JsonEvent.NullValue ? null : bindTo(reads, ctx, leaf, wire);
         DataClassBridge bridge = atom.bridge().orElse(null);
         if (bridge == null || value == null) {
             return value;
@@ -95,16 +70,11 @@ public final class JsonAtoms {
     }
 
     /**
-     * <b>The target picks the parser; the JSON kind decides only whether the content is admitted.</b>
-     * That is §4.1 read literally -- there is no untyped position in this encoding and no base type
-     * resolution under it -- and it is why the target is the outer dispatch here.
-     * A switch on the leaf kind cannot express §5.4, where one parser serves two kinds.
-     *
-     * <p>The three targets answered by kind alone come first: they are the encoding's own rather than any
-     * family's, {@code text} accepting every JSON string (§5.6) and {@code boolean} being the general enum
-     * rule applied (§5.2). {@code Object} names no family, so the JSON kind answers for it too.
+     * The three targets answered by kind alone come first: they are the encoding's own rather than any atom's,
+     * {@code text} accepting every JSON string (§5.6) and {@code boolean} a JSON boolean. {@code Object} names no
+     * atom, so the JSON kind answers for it too.
      */
-    private static Object bindTo(AtomVocabulary atoms, JsonReadContext ctx, JsonEvent leaf, Class<?> target) {
+    private static Object bindTo(SchemalessAtomReads reads, JsonReadContext ctx, JsonEvent leaf, Class<?> target) {
         if (target == boolean.class || target == Boolean.class) {
             return leaf instanceof JsonEvent.BooleanValue bool ? bool.value() : mismatch(ctx, describe(leaf), target);
         }
@@ -114,46 +84,26 @@ public final class JsonAtoms {
         if (target == char.class || target == Character.class) {
             return character(ctx, leaf, target);
         }
-        Optional<AtomType<?>> numeric = atoms.forNumberContent(target);
-        if (numeric.isPresent()) {
-            return number(ctx, leaf, numeric.get(), target);
+        SchemalessAtomReads.HostRead host = reads.untagged(target);
+        if (host.refusal() != null) {
+            ctx.report(Diagnostic.Code.BIND_MISMATCH, "cannot bind to " + target + ": " + host.refusal(),
+                    target.getName(), "(unbindable)");
+            return null;
         }
-        Optional<AtomType<?>> stringContent = atoms.forStringContent(target);
-        if (stringContent.isPresent()) {
-            return leaf instanceof JsonEvent.StringValue string
-                    ? content(ctx, stringContent.get(), string.value(), target)
-                    : mismatch(ctx, describe(leaf), target);
+        if (host.read() == null) {
+            return mismatch(ctx, describe(leaf), target);
         }
-        return mismatch(ctx, describe(leaf), target);
+        String content = switch (leaf) {
+            case JsonEvent.NumberValue number when host.atom().carriage().admits(AtomLibrary.Content.NUMBER) ->
+                    number.literal();
+            case JsonEvent.StringValue string when host.atom().carriage().admits(AtomLibrary.Content.STRING) ->
+                    string.value();
+            default -> null;
+        };
+        return content == null ? mismatch(ctx, describe(leaf), target) : content(ctx, host, content, target);
     }
 
-    /**
-     * §5.3 and §5.4, which differ in one thing: an <b>approximate</b> position admits a JSON string as well
-     * as a JSON number, the two infinities and NaN having no JSON number spelling and encoding as
-     * {@code ".inf"}/{@code "-.inf"}/{@code ".nan"} -- [TSON-DATA] §7.6's own productions, so the same
-     * parser reads them and no third spelling of infinity enters the series. Both kinds reach one
-     * {@link #content} call, which is the whole reason the target is dispatched on first.
-     *
-     * <p>Which families are approximate is <b>this encoding's</b> question and not the vocabulary's, so it
-     * is answered here by the two Java types §5.4 names rather than by asking an {@link AtomType} about
-     * JSON kinds it should know nothing about.
-     */
-    private static Object number(JsonReadContext ctx, JsonEvent leaf, AtomType<?> family, Class<?> target) {
-        if (leaf instanceof JsonEvent.NumberValue value) {
-            return content(ctx, family, value.literal(), target);
-        }
-        if (leaf instanceof JsonEvent.StringValue special && approximate(target)) {
-            return content(ctx, family, special.value(), target);
-        }
-        return mismatch(ctx, describe(leaf), target);
-    }
-
-    /** §5.4's two families, by the host types they read to. */
-    private static boolean approximate(Class<?> target) {
-        return target == float.class || target == Float.class || target == double.class || target == Double.class;
-    }
-
-    /** A position whose target names no family: the JSON kind is the whole of what it can say. */
+    /** A position whose target names no atom: the JSON kind is the whole of what it can say. */
     private static Object untyped(JsonReadContext ctx, JsonEvent leaf, Class<?> target) {
         return switch (leaf) {
             case JsonEvent.StringValue string -> string.value();
@@ -178,17 +128,16 @@ public final class JsonAtoms {
     }
 
     /**
-     * §5.1's contract boundary: the family parses, and this only carries its refusal across.
+     * §5.1's contract boundary: the atom reads, and this only carries its refusal across.
      *
-     * <p>Which code a refusal carries is {@link AtomRefusal}'s and not this reader's -- §8.1 files a
-     * contract rejection and a range violation in different categories, and a copy of that mapping here is
-     * how this encoding and the text one come to disagree about the same token.
+     * <p>Which code a refusal carries is {@link AtomRefusal}'s and not this reader's -- §8.1 files a contract
+     * rejection and a range violation in different categories, and a copy of that mapping here is how this encoding
+     * and the text one come to disagree about the same token.
      */
-    private static Object content(JsonReadContext ctx, AtomType<?> family, String value, Class<?> target) {
+    private static Object content(JsonReadContext ctx, SchemalessAtomReads.HostRead host, String value,
+                                  Class<?> target) {
         try {
-            return family.boundTo(target).orElseThrow(() -> new AtomValidationException(
-                    "cannot represent " + value + " as " + target,
-                    "a value representable as " + target.getSimpleName())).read(value);
+            return AtomReads.read(host.read(), value);
         } catch (RuntimeException e) {
             AtomRefusal refusal = AtomRefusal.of(e, value, target);
             ctx.report(refusal.code(), refusal.message(), refusal.expected(), refusal.actual());

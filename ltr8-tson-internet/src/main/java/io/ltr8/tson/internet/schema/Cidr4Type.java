@@ -16,7 +16,7 @@ import java.util.Optional;
 /**
  * net.tn's {@code net.cidr4_type} constructor (IPv4-network constraint vocabulary, RFC 4632):
  * prefix-length bounds plus network lists. Pure constraint values, no parsing/validation
- * behavior -- {@code Cidr4Parser} holds one of these and does the actual
+ * behavior -- {@code Cidr4TypeConstructor}'s atom does the actual
  * reading/writing, applying all four facets: a value's prefix length against the bounds, and the value
  * itself against {@code within} and {@code excluding}.
  *

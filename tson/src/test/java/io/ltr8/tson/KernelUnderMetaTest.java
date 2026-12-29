@@ -195,7 +195,7 @@ class KernelUnderMetaTest {
         TsonSchema linked = linked(id);
         String own = SchemaReference.parse(id).identity();
         Set<String> names = new java.util.TreeSet<>();
-        linked.entries().forEach((name, value) -> {
+        linked.asSchemaValue().forEach((name, value) -> {
             if (linked.originOf(name).equals(own) && !SchemaPaths.isPath(name) && SchemaPaths.isNestedMap(value)) {
                 names.add(name);
             }
@@ -208,7 +208,7 @@ class KernelUnderMetaTest {
         TsonSchema linked = linked(id);
         String own = SchemaReference.parse(id).identity();
         Set<String> names = new java.util.TreeSet<>();
-        linked.entries().forEach((name, value) -> {
+        linked.asSchemaValue().forEach((name, value) -> {
             if (linked.originOf(name).equals(own) && !SchemaPaths.isPath(name) && !SchemaPaths.isNestedMap(value)) {
                 names.add(name);
             }
@@ -227,7 +227,7 @@ class KernelUnderMetaTest {
                 !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema { meta => !schema { code_type => unicode.text_type & { max_length?: = 4 } } }
                 """);
-        Namespace<?> members = (Namespace<?>) ((ValueEntry) linked.entries().get("meta")).value();
+        Namespace<?> members = (Namespace<?>) ((ValueEntry) linked.value("meta")).value();
         assertTrue(members.containsKey("record") && members.containsKey("code_type"), members.keySet()::toString);
         assertEquals(SchemaReference.parse(TsonBundledSchemas.META_ID).identity(), linked.originOf("meta.record"));
         assertTrue(linked.isKernel("meta.record"));
@@ -242,7 +242,7 @@ class KernelUnderMetaTest {
     @Test
     void aLibrarysMapIsItsOwn() {
         TsonSchema core = linked(BundledLibraries.TEST_ID);
-        Namespace<?> numeric = (Namespace<?>) ((ValueEntry) core.entries().get("numeric")).value();
+        Namespace<?> numeric = (Namespace<?>) ((ValueEntry) core.value("numeric")).value();
         assertTrue(numeric.containsKey("integer_type") && numeric.containsKey("decimal_type"),
                 numeric.keySet()::toString);
         assertFalse(core.isKernel("numeric.integer_type") || core.isKernel("integer"));
@@ -367,7 +367,7 @@ class KernelUnderMetaTest {
                         .imports().stream().map(id -> SchemaReference.parse(id).identity()).toList());
         Tson binaryOnly = Tson.builder().library(TsonBinary.LIBRARY).build();
         TsonSchema binary = binaryOnly.schemaRegistry().get(TsonBinary.ID).orElseThrow();
-        RecordBody bytesType = (RecordBody) binary.entries().get("binary.bytes_type");
+        RecordBody bytesType = (RecordBody) binary.value("binary.bytes_type");
         assertEquals(io.ltr8.tson.schema.meta.TypeRef.of("meta.count"), bytesType.fields().get("length").type());
         assertEquals(List.of(), binaryOnly.validateSchema("""
                 !!id:"https://example.test/b.tn"
@@ -387,9 +387,9 @@ class KernelUnderMetaTest {
                         .imports().stream().map(id -> SchemaReference.parse(id).identity()).toList());
         Tson numericOnly = Tson.builder().library(TsonNumeric.LIBRARY).build();
         TsonSchema numeric = numericOnly.schemaRegistry().get(TsonNumeric.ID).orElseThrow();
-        RecordBody size = (RecordBody) numeric.entries().get("numeric.integer_size");
+        RecordBody size = (RecordBody) numeric.value("numeric.integer_size");
         assertEquals(io.ltr8.tson.schema.meta.TypeRef.of("integer"), size.fields().get("bits").type());
-        assertEquals(List.of("integer"), TypeChain.supertypesOf(numeric.entries().get("int64")));
+        assertEquals(List.of("integer"), TypeChain.supertypesOf(numeric.value("int64")));
         assertEquals(List.of(), numericOnly.validateSchema("""
                 !!id:"https://example.test/n.tn"
                 !!import:"https://tson.io/2027/41/m/numeric.tn"
@@ -449,7 +449,7 @@ class KernelUnderMetaTest {
                 !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !schema { small => !integer ^ { min: 0 } }
                 """);
-        assertEquals(List.of("integer"), TypeChain.supertypesOf(schema.entries().get("small")));
+        assertEquals(List.of("integer"), TypeChain.supertypesOf(schema.value("small")));
     }
 
     /** The annotation types are at their documents' roots, so an annotation is written bare. */

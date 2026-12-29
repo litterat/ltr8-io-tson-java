@@ -277,7 +277,7 @@ public final class TsonSchemaCompiler {
             this.checkpoint = checkpoint;
             this.linked = linked;
             this.factoryFor = factoryFor;
-            this.namesMeaning = Subsumption.namesMeaning(linked.entries());
+            this.namesMeaning = Subsumption.namesMeaning(linked);
             InlineReaders inline = new InlineReaders(linked, factoryFor, namesMeaning, loaded);
             this.readers = new CompiledReaders(this::resolve, inline::build);
             inline.readers = readers;
@@ -295,7 +295,7 @@ public final class TsonSchemaCompiler {
                 return new DeferredTypeReader<>(name, finished);
             }
             try {
-                Top definition = linked.entries().get(name);
+                Top definition = linked.value(name);
                 if (definition == null) {
                     throw new IllegalStateException("'" + name + "' is referenced but not present in the schema -- "
                             + "TsonSchemaLinker should already have rejected this before compilation ever started");
@@ -440,7 +440,7 @@ public final class TsonSchemaCompiler {
                 // so the target's reader is named for the entry doing the referring -- which is what a use
                 // site naming `pct` over `pct => small` needs.
                 return UseSite.named(resolve(r.target().name()),
-                        EntryDisplayName.of(name, definition, linked.factsOf(name),
+                        EntryDisplayName.of(name, definition, linked.entries().get(name).facts(),
                                 linked.applicationOf(name)));
             }
             if (body instanceof Extern) {

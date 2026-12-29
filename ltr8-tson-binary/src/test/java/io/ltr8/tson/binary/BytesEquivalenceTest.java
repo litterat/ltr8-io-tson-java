@@ -1,5 +1,6 @@
 package io.ltr8.tson.binary;
 
+import io.ltr8.tson.binary.BytesTypeConstructor.BytesAtom;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.binary.schema.BytesType;
 import java.util.HexFormat;
@@ -10,40 +11,46 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Every text reads through {@link BytesParser} as {@link LegacyBytesRead} read it, under every alphabet and random
+ * Every text reads through {@link BytesAtom} as {@link LegacyBytesRead} read it, under every alphabet and random
  * length facets: the same octets, or a refusal of the same class with the same message and {@code expected} to the
- * character; and every array is written as it wrote it.
+ * character; and every array the length facets admit is written as it wrote it.
  */
 class BytesEquivalenceTest {
 
     private static final String POOL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/-_====="
-            + " \n.$?\u0000\u0080éÿĀ中﻿ 😀";
+            + " \n.$?\u0000\u0080éÿĀ中\uFEFF\u2028😀";
 
     @Test
-    void everyTextReadsAndEveryArrayWritesAsTheOldBytesParser() {
+    void everyTextReadsAndEveryArrayWritesAsTheLegacyRead() {
         Random random = new Random(3);
         for (int n = 0; n < 2_000; n++) {
             BytesType type = randomCoherent(random);
-            BytesParser parser = new BytesParser(type);
+            BytesAtom atom = BytesTypeConstructor.builder().build().construct(type);
             for (int t = 0; t < 40; t++) {
                 String drawn = random.nextBoolean() ? randomText(random)
                         : LegacyBytesRead.write(type.encoding(), randomOctets(random));
                 String text = random.nextInt(4) != 0 || drawn.isEmpty() ? drawn : changed(random, drawn);
                 String expected = outcome(() -> LegacyBytesRead.read(type, text));
-                assertSameOutcome(expected, outcome(() -> parser.read(text)), type, text);
+                assertSameOutcome(expected, outcome(() -> atom.read(text)), type, text);
             }
             byte[] octets = randomOctets(random);
-            assertEquals(LegacyBytesRead.write(type.encoding(), octets), parser.write(octets));
+            // LegacyBytesRead writes octets the length facets refuse, which the atom refuses to write.
+            if (!atom.contains(octets)) {
+                continue;
+            }
+            StringBuilder written = new StringBuilder();
+            atom.write(written, octets);
+            assertEquals(LegacyBytesRead.write(type.encoding(), octets), written.toString());
         }
     }
 
     /** Texts long enough that {@code java.util.Base64} judges them, and short ones, read as the old parser read them. */
     @Test
-    void everyLongTextReadsAsTheOldBytesParser() {
+    void everyLongTextReadsAsTheLegacyRead() {
         Random random = new Random(5);
         for (int n = 0; n < 1_000; n++) {
             BytesType type = randomCoherent(random);
-            BytesParser parser = new BytesParser(type);
+            BytesAtom atom = BytesTypeConstructor.builder().build().construct(type);
             for (int t = 0; t < 40; t++) {
                 String drawn;
                 if (random.nextBoolean()) {
@@ -60,7 +67,7 @@ class BytesEquivalenceTest {
                 }
                 String text = random.nextInt(4) != 0 || drawn.isEmpty() ? drawn : changed(random, drawn);
                 String expected = outcome(() -> LegacyBytesRead.read(type, text));
-                assertSameOutcome(expected, outcome(() -> parser.read(text)), type, text);
+                assertSameOutcome(expected, outcome(() -> atom.read(text)), type, text);
             }
         }
     }
@@ -69,18 +76,11 @@ class BytesEquivalenceTest {
      * The old parser counted a length in UTF-16 units, and the library counts code points, so a text holding a
      * surrogate pair, refused by both as no encoding, may be refused in other words. The old parser judged the alphabet
      * before a length facet and the library judges the length first, so a text the old one refused as no encoding may
-     * be refused for its length. Where {@code java.util.Base64} judged the text the library hands on nothing of why,
-     * so the old parser's words for it are the JDK's and the new ones are the library's.
+     * be refused for its length.
      */
     private static void assertSameOutcome(String expected, String actual, BytesType type, String text) {
         if (expected.startsWith("AtomParseException") && actual.startsWith("AtomValidationException")
                 && actual.contains(" decodes to ")) {
-            return;
-        }
-        if (actual.contains(", which java.util.Base64 refuses / ")) {
-            assertEquals(expected.substring(0, expected.indexOf("§5.3): ")) + expected.substring(
-                    expected.lastIndexOf(" / ")), actual.substring(0, actual.indexOf("§5.3): "))
-                    + actual.substring(actual.lastIndexOf(" / ")), type + " " + text);
             return;
         }
         if (text.codePointCount(0, text.length()) == text.length()) {

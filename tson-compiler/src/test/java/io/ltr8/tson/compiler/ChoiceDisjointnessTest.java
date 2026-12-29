@@ -4,6 +4,7 @@ import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.ChoiceBody;
+import io.ltr8.tson.numeric.schema.ComplexType;
 import io.ltr8.tson.numeric.schema.DecimalType;
 import io.ltr8.tson.schema.meta.EnumBody;
 import io.ltr8.tson.numeric.schema.FloatType;
@@ -139,10 +140,7 @@ class ChoiceDisjointnessTest {
         TypeRef i = atom("integer", IntegerType.UNCONSTRAINED);
         TypeRef d = atom("decimal", new DecimalType(Optional.empty(), Optional.empty(), Optional.empty(),
                 Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()));
-        TypeRef f = atom("strict_float", float64(false, false));
         assertFalse(disjoint(i, d));
-        assertFalse(disjoint(i, f));
-        assertFalse(disjoint(d, f));
     }
 
     /** IS-A needs no rule of its own: a subtype shares its supertype's class, so same-class catches it. */
@@ -212,26 +210,30 @@ class ChoiceDisjointnessTest {
         assertFalse(disjoint(array, tuple));
     }
 
-    // ---------------------------------------------------------------- classless variants
-
-    /** A rational's typed forms straddle §4 classes, so it has no class and its choice is never disjoint. */
+    /** A rational and a complex are carried as strings, so each is string-class beside a number and beside a text. */
     @Test
-    void aClasslessAtomMakesTheChoiceNotDisjoint() {
-        TypeRef r = atom("ratio", new RationalType(Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.empty(), Optional.empty()));
+    void aRationalAndAComplexAreStringClass() {
+        TypeRef i = atom("int32", boundedInteger(-2_147_483_648L, 2_147_483_647L));
         TypeRef t = atom("text", TextType.UNCONSTRAINED);
+        TypeRef r = atom("rational", RationalType.UNCONSTRAINED);
+        TypeRef c = atom("complex", ComplexType.UNCONSTRAINED);
+        assertTrue(disjoint(r, i));
+        assertTrue(disjoint(c, i));
         assertFalse(disjoint(r, t));
+        assertFalse(disjoint(c, t));
+        assertFalse(disjoint(r, c));
     }
 
-    /**
-     * [TSON-SCHEMA] §5.4: an approximate atom admitting NaN or an infinity straddles classes -- a NaN is a number
-     * token in TSON text and a string in JSON -- so it has no class; narrowing both facets restores {@code number}.
-     */
+    // ---------------------------------------------------------------- classless variants
+
+    /** A float is carried as a number or a string whatever its facets, so it has no class, narrowed or not. */
     @Test
-    void anApproximateAtomAdmittingSpecialsHasNoClass() {
+    void anApproximateAtomHasNoClassWhateverItsFacets() {
         TypeRef t = atom("text", TextType.UNCONSTRAINED);
+        TypeRef i = atom("integer", IntegerType.UNCONSTRAINED);
         assertFalse(disjoint(atom("float64", float64(true, true)), t));
-        assertTrue(disjoint(atom("strict", float64(false, false)), t));
+        assertFalse(disjoint(atom("strict", float64(false, false)), t));
+        assertFalse(disjoint(atom("strict", float64(false, false)), i));
         assertFalse(disjoint(atom("nan_only", float64(true, false)), t));
         assertFalse(disjoint(atom("inf_only", float64(false, true)), t));
     }

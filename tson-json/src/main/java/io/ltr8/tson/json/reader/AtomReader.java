@@ -1,9 +1,11 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.tson.schema.atom.AtomParsers;
+import io.ltr8.tson.encoding.atom.AtomReads;
+import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.atom.AtomBindException;
 import io.ltr8.tson.schema.atom.AtomRefusal;
-import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.LimitExceededException;
 import io.ltr8.unicode.identifier.IdentifierProfile;
@@ -16,12 +18,13 @@ import io.ltr8.tson.schema.meta.RefBody;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.schema.meta.Top;
 
+import java.lang.invoke.MethodHandle;
 import java.util.Optional;
 
 /**
  * Reads one atom-typed position: [TSON-JSON] §5, which is one rule and a per-family table of admitted JSON
- * kinds. The kind is checked, its content handed to the family's own {@link AtomType} from the vocabulary,
- * and a refusal reported with the code the shared vocabulary picked.
+ * kinds. The kind is checked against the position's atom, its content handed to that atom, and a refusal reported
+ * with the code the shared vocabulary picked. The kind never chooses the atom; the position did.
  *
  * <p><b>The split of labour is §5.1's and is the whole of the design.</b> This encoding adds no atom grammar:
  * a string's content faces the same parser, the same acceptance set and the same error split as the
@@ -37,9 +40,8 @@ import java.util.Optional;
 final class AtomReader<T> implements JsonTypeReader<T> {
 
     /**
-     * Every atom constructor but {@code void_type}. The family's parser comes from the
-     * resolved body -- {@code AtomParsers} is the one index both encodings ask, so there is never a
-     * second opinion about which parser reads which body.
+     * Every atom constructor but {@code void_type}. The atom is the position's own ({@link AtomReads#atomOf}), which
+     * the TSON reader asks too, so there is never a second opinion about which atom reads which body.
      */
     static final ValueReaderFactory ATOM = AtomReader::of;
 
@@ -48,7 +50,13 @@ final class AtomReader<T> implements JsonTypeReader<T> {
             new VoidReader(name, context.locationOf(name));
 
     private final String name;
-    private final AtomType<T> parser;
+
+    /** The atom of the position, whose natural value a read with no target produces. */
+    private final RuntimeAtom<?, ?> atom;
+
+    /** The read of {@link #atom} as the target a bound position declares, {@code (CharSequence)Object}, or null. */
+    private final MethodHandle bound;
+
     private final AtomForm form;
     private final JsonSchemaLocation schemaLocation;
 
@@ -65,11 +73,12 @@ final class AtomReader<T> implements JsonTypeReader<T> {
      */
     private final boolean reference;
 
-    private AtomReader(String name, AtomType<T> parser, AtomForm form, JsonSchemaLocation schemaLocation,
-                       IdentifierProfile names, boolean reference) {
+    private AtomReader(String name, RuntimeAtom<?, ?> atom, MethodHandle bound,
+                       JsonSchemaLocation schemaLocation, IdentifierProfile names, boolean reference) {
         this.name = name;
-        this.parser = parser;
-        this.form = form;
+        this.atom = atom;
+        this.bound = bound;
+        this.form = AtomForm.of(atom);
         this.schemaLocation = schemaLocation;
         this.names = names;
         this.reference = reference;
@@ -85,25 +94,55 @@ final class AtomReader<T> implements JsonTypeReader<T> {
     }
 
     private static JsonTypeReader<?> of(String name, Top definition, ValueReaderContext context) {
-        AtomType<?> parser = AtomParsers.forEntry(context.atoms(), name, definition, context.linked().enumForm(name))
-                .orElseThrow(() -> new IllegalStateException(
-                        "'" + name + "' is registered as an atom but its body has no parser: " + definition));
         IdentifierProfile names = definition instanceof IdentifierType identifier ? identifier.profile() : null;
-        return new AtomReader<>(name, parser, AtomForm.of(context.atoms(), definition, parser),
-                context.locationOf(name), names, definition instanceof RefBody);
+        return new AtomReader<>(name, atomOf(name, definition, context.linked()), null, context.locationOf(name),
+                names, definition instanceof RefBody);
     }
 
     /**
-     * This position reading into {@code target} -- the same family, form and diagnostics, with the family's
-     * parser bound to what a component holds ({@link AtomType#boundTo}). Empty where the family never produces
-     * that class, which is a disagreement between a schema and a bound class, found before any document.
+     * {@link AtomReads#atomOf}, which every position this encoding reads as an atom has.
+     *
+     * @throws IllegalStateException where no constructor of the vocabulary builds {@code definition}
      */
-    Optional<AtomReader<?>> boundTo(Class<?> target) {
-        return parser.boundTo(target).map(bound -> new AtomReader<>(name, bound, form, schemaLocation, names,
-                reference));
+    static RuntimeAtom<?, ?> atomOf(String name, Top definition, TsonSchema linked) {
+        return AtomReads.atomOf(name, definition, linked).orElseThrow(() -> new IllegalStateException(
+                "'" + name + "' is registered as an atom but no constructor of the vocabulary builds it: "
+                        + definition));
+    }
+
+    /**
+     * The atom {@code reader} reads through, past a tree's node, or null where it reads none -- a structure, or a
+     * position whose value a bridge carries, which compares as its class does ({@link ValueIdentity}).
+     */
+    static RuntimeAtom<?, ?> atomAt(JsonTypeReader<?> reader) {
+        return switch (reader) {
+            case AtomReader<?> position -> position.atom;
+            case TreeAtomReader node -> atomAt(node.delegate());
+            case null, default -> null;
+        };
+    }
+
+    /**
+     * This position reading into {@code target} -- the same atom, form and diagnostics, with the atom's read bound
+     * to what a component holds ({@link AtomReads#bound}).
+     *
+     * @throws AtomBindException where the atom reads nothing that reaches that class, a disagreement between a schema
+     *         and a bound class found before any document
+     *
+     * <p><b>HELD, awaiting the owner: a number-carried atom into a {@code String}.</b> Every atom binds a {@code
+     * String} as the text given, and a JSON number's text is its literal where the text encoding's is the token's own
+     * spelling ({@code 0x50}, {@code 1_000}), so one value would bind two host values, which [TSON-JSON] §1.5's
+     * equivalence rule refuses. The position refuses the target.
+     */
+    AtomReader<?> boundTo(Class<?> target) throws AtomBindException {
+        if (target == String.class && (form == AtomForm.NUMBER || form == AtomForm.NUMBER_OR_STRING)) {
+            throw new AtomBindException("a number-carried atom binds no String");
+        }
+        return new AtomReader<>(name, atom, AtomReads.bound(atom, target), schemaLocation, names, reference);
     }
 
     @Override
+    @SuppressWarnings("unchecked") // what the atom, or its read bound to the target, produces is this reader's T
     public T read(JsonReadContext ctx) {
         ctx = ctx.underDeclaration(schemaLocation);
         JsonEvent event = ctx.next();
@@ -119,7 +158,7 @@ final class AtomReader<T> implements JsonTypeReader<T> {
             return null;
         }
         try {
-            T value = parser.read(content);
+            T value = (T) (bound == null ? atom.read(content) : AtomReads.read(bound, content));
             // Hygiene judges the name the value is, in its type's normalization form, not the spelling.
             String named = switch (value) {
                 case String name -> name;

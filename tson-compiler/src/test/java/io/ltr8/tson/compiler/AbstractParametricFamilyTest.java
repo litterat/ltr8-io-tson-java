@@ -78,12 +78,12 @@ class AbstractParametricFamilyTest {
      * record its application closes to (§8.2).
      */
     private static String target(TsonCompiledSchemaRegistry registry, String alias) {
-        return registry.get(ID).schema().entries().get(alias)
+        return registry.get(ID).schema().value(alias)
                 instanceof io.ltr8.tson.schema.meta.Alias ref ? ref.target().name() : alias;
     }
 
     private static RecordBody bodyOf(TsonCompiledSchemaRegistry registry, String alias) {
-        return (RecordBody) registry.get(ID).schema().entries().get(target(registry, alias));
+        return (RecordBody) registry.get(ID).schema().value(target(registry, alias));
     }
 
     private static List<Diagnostic> read(TsonCompiledSchemaRegistry registry, String rootType, String document) {
@@ -125,7 +125,7 @@ class AbstractParametricFamilyTest {
 
         assertEquals(RecordExtensionType.ABSTRACT, bodyOf(registry, "result_int").extension());
         assertEquals(List.of(target(registry, "ok_int")),
-                TypeChain.subtypesOf(registry.get(ID).schema().entries().get(target(registry, "result_int"))));
+                TypeChain.subtypesOf(registry.get(ID).schema().value(target(registry, "result_int"))));
     }
 
     // ── One application marked ──────────────────────────────────────────────

@@ -552,15 +552,12 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   `publishToMavenLocal`, and show it in the README's and the `tson-java` skill's dependency snippets. Publishing to a
   remote repository is a separate decision (`design/build.md`).
 
-- [ ] **`tson-compiler` declares `ltr8-iregex` and uses nothing of it.** Its `build.gradle.kts` has the dependency,
-  with a comment naming parsers that live in `tson-schema` and `ltr8-tson-internet`, and its `module-info.java`
-  the `requires`; no source in the module names the library. Remove both.
-
 ## The `ltr8` libraries
 
 Each library implements a published standard, says what it covers and refuses the rest, and behaves the same in
 Java, TypeScript, Go, Rust, Python and C#. Each is in its own repository, `ltr8-bind` aside, whose own steps are in
-`ltr8-bind/BACKLOG.md`; the entries below are libraries still to make.
+`ltr8-bind/BACKLOG.md`; the entries below are libraries still to make, and what TSON has yet to take from those
+made.
 
 - [ ] **`ltr8-unicode-identifier`'s two exceptions disagree on a `default` arm.** `IdentifierLimitException`'s
   `limit()` says a caller that matches every limit keeps a `default` arm, since a minor version may add a `Limit`;
@@ -575,7 +572,19 @@ Java, TypeScript, Go, Rust, Python and C#. Each is in its own repository, `ltr8-
   and never the protocol (framing, connections, caching behaviour); whether the IANA registries (methods, status codes, link
   relations, content codings) are data the library carries; and whether cookies (RFC 6265) are in or out. RFC 9651 comes
   first, since the HTTP working group publishes a corpus for it, then the RFC 9110 primitives with the media type, which is
-  the part `ltr8-tson-http`'s `MediaTypeParser` needs.
+  the part `ltr8-tson-http`'s media type atom needs.
+
+- [ ] **Types the libraries read that no bundled schema declares.** Each is a format of a released library with no
+  type in the `ltr8-tson-*` module over it. Adding one is a type in that module's schema document (so a re-stamp and
+  Part 2 §13.2's row), a constructor beside the module's others, and a `SPEC-FEEDBACK.md` entry for the Part 2 text.
+  - `ltr8-datetime`: `EpochSecondsFormat`, a count of seconds from the epoch, for temporal.tn.
+  - `ltr8-internet`: `HostPortFormat` (RFC 3986's host with an optional port) and `UriTemplateFormat` (RFC 6570), for
+    net.tn; and `EuiFormat`'s EUI-64 width, where net.tn's `mac` is EUI-48 alone and has no facet to say otherwise.
+  - `ltr8-http`: `AcceptFormat`, an `Accept` field's value and one media range of it (RFC 9110 §12.5.1), for http.tn.
+  - `ltr8-jsonpointer`: `JsonPointerFormat` (RFC 6901, the text form and the URI fragment form). No module holds a
+    schema for it: which one does is undecided.
+  - `ltr8-http-structuredfields`: RFC 9651's items, lists and dictionaries. The library has no format yet, and its
+    values are structured, so what TSON type each becomes is to design.
 
 - [ ] **A language tag library (BCP 47), awaiting its name.** RFC 5646's tags and RFC 4647's matching, as
   `ltr8-language` or `ltr8-language-tag`. A valid tag, beyond a well-formed one, is judged against the IANA subtag
@@ -698,8 +707,9 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
 - [ ] **A float format this library does not implement crashes as a schema error.** `!numeric.float_type { format:
   BINARY16 }` reports `SCHEMA_ERROR` wrapping `IllegalArgumentException: No enum constant …FloatType.Format.BINARY16`:
   `numeric.ieee_format` declares `BINARY16`, `BINARY128` and `BINARY256`, and `FloatType.Format` holds only
-  `BINARY32` and `BINARY64`. The schema is valid, so this is a gap: either implement the three grids in `FloatParser`
-  or bind the three members and refuse a body naming one as `NOT_IMPLEMENTED`, never through the enum's lookup.
+  `BINARY32` and `BINARY64`. The schema is valid, so this is a gap: either implement the three grids in
+  `FloatTypeConstructor` or bind the three members and refuse a body naming one as `NOT_IMPLEMENTED`, never through the
+  enum's lookup.
 - [ ] **`tson compile` and `tson validate` refuse a schema with no `!!id`** ([TSON-SCHEMA] §2.2.1, §10.1).
   `compile` on an id-less schema reports `SCHEMA_ERROR` "!!id is required to register this schema", and a data file
   importing it by a relative reference (`!!import:"noid.tn"`) reports "schema noid.tn has no !!id". §10.1 lets an
@@ -707,11 +717,13 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   hash-pinned — so the CLI, which holds the file, can register it under its file URI and resolve a relative import
   against the importing file's. A schema error is the wrong outcome either way; `SchemaResolver` throws it.
 
-- [ ] **No corpus vector pins a float's bounds** ([TSON-SCHEMA] §5.5). `FloatParser` judges a bound on the value
-  as written, before rounding, orders the infinities and admits no NaN under one, pinned by `FloatParserTest`,
-  `TypedFacetTest` and `CrossEncodingParityTest`. Add `class2/validate` vectors: `+.inf` above a `max`, `-.inf` below
-  a `min`, `.nan` under a bound, `0.1` under `!float32 ^ { max: 0.1 }`, and `0.10000000000000000001` above
-  `!float64 ^ { max: 0.1 }`.
+- [ ] **No corpus vector pins a float's bounds** ([TSON-SCHEMA] §5.5; numeric.tn's `float_type`). A bound is rounded
+  once onto the format's grid and judges the value rounded there, orders the infinities and admits no NaN under one,
+  and a bound the grid cannot hold is a schema error, pinned by `FloatParserTest`, `FloatTypeConstructorTest`,
+  `NumericCoherenceTest`, `TypedFacetTest` and `CrossEncodingParityTest`. Add `class2/validate` vectors: `+.inf`
+  above a `max`, `-.inf` below a `min`, `.nan` under a bound, `0.1` under `!float32 ^ { max: 0.1 }` and
+  `0.10000000000000000001` under `!float64 ^ { max: 0.1 }`, both valid, `0.09999999999999999999` under
+  `!float64 ^ { exclusive_max: 0.1 }`, invalid, and a schema-load vector refusing `!float32 ^ { max: 1e40 }`.
 
 - [ ] **No test pins [TSON-SCHEMA] §5.9 rule 8.** A subtracted construction whose head is a constructor
   (`my_record => record - { groups }`) resolves with an empty chain, so it is no constructor, and `!my_record {
@@ -820,17 +832,9 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
 
 - [ ] **A caller's decimal of a large exponent holds a writer for memory.** A read holds an exact decimal to
   decimal128's exponents (`SPEC-FEEDBACK.md` #17), and a writer takes the caller's `BigDecimal` as it is:
-  `JsonDataEmitter`, `JsonNumber.of` and `ComplexParser.write` call `toPlainString()`, which writes `1e80000000` as
+  `JsonDataEmitter` and `JsonNumber.of` call `toPlainString()`, which writes `1e80000000` as
   eighty million digits and runs out of memory at `1e2147483647`. Refuse a value outside the range a read takes, or
-  write it with its exponent. `ComplexParser.write` fails well inside that range too: a part of `1E+2000` is written
-  as 2,001 digits, a text past the number length limit that its own read refuses.
-
-- [ ] **Two spellings of one complex value are two values.** A value is read to `ltr8-number`'s `Complex`, a record
-  whose equality is `BigDecimal.equals` on each part and so by scale, and `TsonNumeric` registers an identity for
-  `BigDecimal` and none for `Complex`. `ValueIdentity` then compares the record itself: `1.0+2i` and `1.00+2.0i` are
-  two elements of a unique array, two map keys, and a FIXED `= 1.0+2i` refuses `1.00+2.0i` ([TSON-SCHEMA] §5.5).
-  Register an identity that strips each part's trailing zeros, with a test per place a value is compared, in both
-  encodings.
+  write it with its exponent.
 
 - [ ] **The schema parser reads at the default limits, and an argument list's depth is unbounded** ([TSON-DATA] §9.1;
   [TSON-SCHEMA] §11.5, §5.2). §9.1 wants a refusal naming the limit and its threshold "rather than … a stack
@@ -843,24 +847,12 @@ the mirror. What is left below is the schema-aware writer and diagnostics.
   configured `LimitsPolicy`, and bound an argument list's depth (§5.2's nesting limit on inline forms) so that no
   schema reaches a host fault.
 
-- [ ] **Every text value read pays for the message of a refusal it may never have.** `TextParser.read` (`tson-schema`)
-  calls `validate(value, TextRefusal.subject(text, value, form))`, and `subject` quotes the text with `Quote.of` before
-  any facet has judged it: 96 B per text value read, valid or not. Build the subject only where a facet refuses, by
-  passing the written text, the value and the form to `validate`, and measure a read of text values with
-  `:tson:allocationReport` before and after.
-
-- [ ] **A `pattern` facet is parsed and compiled again for every value it judges.** `TextParser.validate`,
-  `UriParser` and `EmailParser` (`ltr8-tson-internet`) each call `IRegex.parse(p).matches(text)` per value read, and
-  `TextType` (`tson-schema`) per member of a `members` facet, so a document of a thousand patterned strings builds
-  the same automaton a thousand times. An `IRegex` is immutable and safe to share. Parse the pattern once, where the
-  type's parser is built, and match every value against that one, with `:tson:allocationReport` before and after
-  for a read of a patterned field.
+- [ ] **A `pattern` facet is parsed again for every member it judges.** `TextType.coherenceCheck` (`tson-schema`) calls
+  `IRegex.parse(p).matches(member)` per member of a `members` facet, so a type of a thousand patterned members builds
+  the same automaton a thousand times at load. An `IRegex` is immutable and safe to share: parse it once per check.
 - [ ] **A second root in the process adds about 280 B to every schema-driven read.** The allocation harness's two
   processors share one root and read 19,784 B per read and 3,158 B per bound record; built over two lists, so that
   the process holds two roots, the same reads through the first processor take 20,064 to 20,088 B and 3,238 B. The
   binder's shared `Vocabulary` is not the cause, and JFR's sampled allocation sites do not resolve a difference that
   small. Find what a read reaches through a root that changes when there are two, with `:tson:allocationReport` and
   the restricted processor built over a list holding a copy of one of `BundledLibraries.LIBRARIES`.
-- [ ] **`RegexParser`'s Javadoc describes matching as something still to come.** It says that matching a value
-  against a `pattern` "is a separate capability built on `ltr8-iregex`'s AST (see `BACKLOG.md`)"; values are matched
-  today, by `IRegex.matches`, and the library exports no AST. State what the class does.

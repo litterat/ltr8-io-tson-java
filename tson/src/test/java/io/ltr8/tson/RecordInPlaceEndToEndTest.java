@@ -94,10 +94,10 @@ class RecordInPlaceEndToEndTest {
     /** The field holds the record in place, closed and nameless, and the schema holds no entry for it. */
     @Test
     void theApplicationIsTheRecordInPlace() {
-        RecordBody holder = (RecordBody) tson().resolve(SCHEMA).entries().get("holder");
+        RecordBody holder = (RecordBody) tson().resolve(SCHEMA).value("holder");
         TypeInline p = assertInstanceOf(TypeInline.class, holder.fields().get("p").type());
         assertEquals("page<order>", p.text());
-        assertEquals(tson().resolve(SCHEMA).entries().get("order_page"), p.of(),
+        assertEquals(tson().resolve(SCHEMA).value("order_page"), p.of(),
                 "the shape order_page declares, under no name");
     }
 
@@ -263,7 +263,7 @@ class RecordInPlaceEndToEndTest {
     }
 
     private static TypeInline writtenAt(String field) {
-        RecordBody shipment = (RecordBody) written().resolve(WRITTEN).entries().get("shipment");
+        RecordBody shipment = (RecordBody) written().resolve(WRITTEN).value("shipment");
         return assertInstanceOf(TypeInline.class, shipment.fields().get(field).type());
     }
 

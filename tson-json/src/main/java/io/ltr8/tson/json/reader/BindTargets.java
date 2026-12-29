@@ -6,6 +6,8 @@ import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassMap;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassTuple;
+import io.ltr8.tson.schema.atom.AtomBindException;
+import io.ltr8.tson.schema.atom.AtomRangeException;
 import io.ltr8.tson.json.JsonTypeReader;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.Token;
@@ -85,9 +87,10 @@ final class BindTargets {
             if (atom.readsAReference() && (bound.typeClass() == TypeRef.class || bound.typeClass() == ValueRef.class)) {
                 // A type's reference, carrying what it names, or the cell holding the value a value's name reaches: a
                 // bridge from the name would drop both, and each is the other's mismatch.
-                Optional<AtomReader<?>> direct = atom.boundTo(bound.typeClass());
-                if (direct.isPresent()) {
-                    return direct.get();
+                try {
+                    return atom.boundTo(bound.typeClass());
+                } catch (AtomBindException refused) {
+                    // Each is the other's mismatch, worded below.
                 }
                 mismatches.add(bound.typeClass() == TypeRef.class
                         ? what + " holds a value by name, and " + where + " binds a TypeRef -- a value is no type, so "
@@ -96,15 +99,20 @@ final class BindTargets {
                         : what + " holds a type's name, and " + where + " binds a ValueRef -- declare it TypeRef");
                 return reader;
             }
-            Optional<AtomReader<?>> atTarget = atom.boundTo(bound.dataClass());
-            if (atTarget.isEmpty()) {
+            AtomReader<?> atTarget;
+            try {
+                atTarget = atom.boundTo(bound.dataClass());
+            } catch (AtomRangeException narrower) {
+                mismatches.add(what + " " + narrower.getMessage() + ", which is what " + where + " binds");
+                return reader;
+            } catch (AtomBindException refused) {
                 mismatches.add(what + " cannot produce " + bound.dataClass().getName() + ", which is what " + where
                         + " binds");
                 return reader;
             }
             return bound.bridge().isPresent()
-                    ? BridgedReader.ofAtom(atTarget.get(), bound.bridge().get(), bound.typeClass())
-                    : atTarget.get();
+                    ? BridgedReader.ofAtom(atTarget, bound.bridge().get(), bound.typeClass())
+                    : atTarget;
         }
         if (reader instanceof ArrayReader array) {
             if (!(target instanceof DataClassArray collection)) {

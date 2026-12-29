@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 
 /**
  * A value of a namespace type -- an instance of the kernel's {@code namespace} constructor ([TSON-SCHEMA] §4.1,
@@ -113,6 +114,14 @@ public record Namespace<V>(String type, AnnotatedMap<String, V> entries) {
     /** Every key that carries annotations, in the order written. */
     public Set<String> annotatedKeys() {
         return entries.annotatedKeys();
+    }
+
+    /** A value of the same type holding {@code map} of each value under its key, the key annotations kept. */
+    public <W> Namespace<W> mapValues(Function<? super V, ? extends W> map) {
+        AnnotatedMap<String, W> mapped = new AnnotatedMap<>(entries.size());
+        entries.annotatedEntrySet().forEach(entry ->
+                mapped.put(entry.getKey().value(), map.apply(entry.getValue()), entry.getKey().annotations()));
+        return new Namespace<>(type, mapped);
     }
 
     /** This value with {@code key}'s annotations replaced, everything else unchanged. */

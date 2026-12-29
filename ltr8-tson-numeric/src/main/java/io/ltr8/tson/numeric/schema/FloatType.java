@@ -10,13 +10,14 @@ import io.ltr8.tson.schema.meta.TypeChain;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
 /**
  * numeric.tn's {@code float_type} constructor (§5.6's {@code float32}/{@code float64} atoms
  * -- SQL's approximate tier, IEEE 754-2019). Pure constraint values, no parsing/validation behavior
- * -- the library's {@code FloatParser} holds one of these and does the actual
+ * -- the library's {@code FloatTypeConstructor} builds the atom that does the actual
  * reading/writing.
  *
  * <p>Also an {@link Atom} variant: {@code float32 => !numeric.float_type { format: BINARY32 } }/{@code
@@ -132,14 +133,40 @@ public record FloatType(TypeChain chain,
      *
      * <p>Only the bounds. The four {@code allow_*} flags are independent permissions rather than a
      * range -- withdrawing all of them still leaves every ordinary finite value -- and {@link #format}
-     * is a selector. Bounds are compared as written, before rounding to the format's grid, which is
-     * the same basis numeric.tn's own {@code @doc} states they are validated on.
+     * is a selector. A value is judged against each bound rounded once onto the format's grid
+     * (numeric.tn's {@code @doc}), so a bound that rounds to an infinity is refused, and so are bounds
+     * that leave no value of the grid between them once rounded, though as written they leave some.
      */
     @Override
     public List<String> coherenceCheck() {
         List<String> violations = new ArrayList<>();
-        AtomCoherence.checkRange(violations, AtomNarrowing.bound(min, exclusiveMin, "min", "exclusive_min"),
-                AtomNarrowing.bound(max, exclusiveMax, "max", "exclusive_max"));
+        AtomNarrowing.Bound<BigDecimal> lower = AtomNarrowing.bound(min, exclusiveMin, "min", "exclusive_min");
+        AtomNarrowing.Bound<BigDecimal> upper = AtomNarrowing.bound(max, exclusiveMax, "max", "exclusive_max");
+        AtomCoherence.checkRange(violations, lower, upper);
+        for (AtomNarrowing.Bound<BigDecimal> bound : Arrays.asList(lower, upper)) {
+            if (bound != null && Double.isInfinite(rounded(bound.value()))) {
+                violations.add(bound + " rounds to an infinity, past the greatest finite " + typeName());
+            }
+        }
+        if (violations.isEmpty() && lower != null && upper != null && least(lower) > greatest(upper)) {
+            violations.add(lower + " and " + upper + " leave no " + typeName() + " between them, once rounded to it");
+        }
         return List.copyOf(violations);
+    }
+
+    /** The bound rounded once onto the format's grid, a binary32 never through a {@code double}. */
+    private double rounded(BigDecimal bound) {
+        return format == Format.BINARY32 ? bound.floatValue() : bound.doubleValue();
+    }
+
+    private double least(AtomNarrowing.Bound<BigDecimal> lower) {
+        double bound = rounded(lower.value());
+        return lower.inclusive() ? bound : format == Format.BINARY32 ? Math.nextUp((float) bound) : Math.nextUp(bound);
+    }
+
+    private double greatest(AtomNarrowing.Bound<BigDecimal> upper) {
+        double bound = rounded(upper.value());
+        return upper.inclusive() ? bound
+                : format == Format.BINARY32 ? Math.nextDown((float) bound) : Math.nextDown(bound);
     }
 }

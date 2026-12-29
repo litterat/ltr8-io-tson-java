@@ -284,7 +284,7 @@ public final class ExternReader implements JsonTypeReader<Object>, ExactReader {
     }
 
     private String describe() {
-        return outer.entries().get(name) instanceof Extern extern
+        return outer.value(name) instanceof Extern extern
                 ? "an extern of '" + extern.type() + "' in '" + extern.schema() + "'"
                 : "an extern";
     }

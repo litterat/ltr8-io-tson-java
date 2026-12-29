@@ -4,6 +4,7 @@ import io.ltr8.bind.bridge.DataBridge;
 import io.ltr8.bind.annotation.Transparent;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataBindException;
+import io.ltr8.tson.base.SchemaReference;
 import org.junit.jupiter.api.Test;
 import java.net.URI;
 import java.util.List;
@@ -197,29 +198,42 @@ class TsonObjectWriterTest {
     }
 
     /**
-     * One host class, two atoms: a {@code java.net.URI} with a scheme is written {@code !uri}, and one
-     * without is written {@code !uri_reference}, which is the atom that reads it back.
+     * The tag is the class's, never the value's: every {@code java.net.URI} is written {@code !iri_reference}, the atom
+     * a read with no tag reads the class as, whichever narrower atom its text would satisfy.
      */
     @Test
-    void writeUriNamesTheAtomTheValueBelongsTo() throws DataBindException {
+    void writeUriNamesTheAtomTheClassIsReadAs() throws DataBindException {
         UriHolder absolute = new UriHolder(URI.create("https://example.com/a?x=1"));
         UriHolder relative = new UriHolder(URI.create("foo/bar?x=1"));
 
-        assertEquals("{ value: !uri \"https://example.com/a?x=1\" }", writer.toTson(absolute));
-        assertEquals("{ value: !uri_reference \"foo/bar?x=1\" }", writer.toTson(relative));
+        assertEquals("{ value: !iri_reference \"https://example.com/a?x=1\" }", writer.toTson(absolute));
+        assertEquals("{ value: !iri_reference \"foo/bar?x=1\" }", writer.toTson(relative));
+        assertEquals(absolute, reader.read(writer.toTson(absolute), UriHolder.class));
         assertEquals(relative, reader.read(writer.toTson(relative), UriHolder.class));
     }
 
-    /** A value beyond US-ASCII is an IRI, written {@code !iri} or {@code !iri_reference} so that it reads back. */
+    /** A value beyond US-ASCII is written under the same tag, and reads back. */
     @Test
-    void writeIriNamesTheAtomTheValueBelongsTo() throws DataBindException {
+    void writeIriNamesTheAtomTheClassIsReadAs() throws DataBindException {
         UriHolder absolute = new UriHolder(URI.create("https://example.com/caf\u00E9"));
         UriHolder relative = new UriHolder(URI.create("caf\u00E9/men\u00FC"));
 
-        assertEquals("{ value: !iri \"https://example.com/caf\u00E9\" }", writer.toTson(absolute));
+        assertEquals("{ value: !iri_reference \"https://example.com/caf\u00E9\" }", writer.toTson(absolute));
         assertEquals("{ value: !iri_reference \"caf\u00E9/men\u00FC\" }", writer.toTson(relative));
         assertEquals(absolute, reader.read(writer.toTson(absolute), UriHolder.class));
         assertEquals(relative, reader.read(writer.toTson(relative), UriHolder.class));
+    }
+
+    public record ReferenceHolder(SchemaReference value) {
+    }
+
+    /** The kernel's schema-reference atom has no name, so the value is written untagged, as its canonical text. */
+    @Test
+    void aSchemaReferenceIsWrittenUntaggedAndReadsBack() throws DataBindException {
+        ReferenceHolder held = new ReferenceHolder(SchemaReference.parse("http://Example.COM/order.tn"));
+
+        assertEquals("{ value: \"https://example.com/order.tn\" }", writer.toTson(held));
+        assertEquals(held, reader.read(writer.toTson(held), ReferenceHolder.class));
     }
 
     @Test
@@ -295,7 +309,7 @@ class TsonObjectWriterTest {
         // NumberGrammar's special-value form is spelled .nan/.inf/-.inf -- nothing like Java's own
         // Double.toString() (NaN/Infinity/-Infinity); confirmed empirically before writing this.
         assertEquals("{ value: .nan }", writer.toTson(new DoubleHolder(Double.NaN)));
-        assertEquals("{ value: +.inf }", writer.toTson(new DoubleHolder(Double.POSITIVE_INFINITY)));
+        assertEquals("{ value: .inf }", writer.toTson(new DoubleHolder(Double.POSITIVE_INFINITY)));
         assertEquals("{ value: -.inf }", writer.toTson(new DoubleHolder(Double.NEGATIVE_INFINITY)));
 
         DoubleHolder h = reader.read(writer.toTson(new DoubleHolder(Double.NaN)), DoubleHolder.class);

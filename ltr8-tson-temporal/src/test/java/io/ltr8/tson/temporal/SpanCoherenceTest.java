@@ -1,5 +1,6 @@
 package io.ltr8.tson.temporal;
 
+import io.ltr8.tson.schema.atom.AtomConstructors;
 import io.ltr8.tson.temporal.schema.DurationType;
 import io.ltr8.tson.temporal.schema.PeriodType;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -13,11 +14,13 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /**
- * A parser is built from exactly the bodies {@code tson-schema}'s coherence admits: the library's builder refuses
+ * An atom is built from exactly the bodies {@code tson-schema}'s coherence admits: the library's builder refuses
  * what {@link DurationType#coherenceCheck} and {@link PeriodType#coherenceCheck} refuse, and nothing else: a duration
  * past the magnitude at either end, and a period with days, among them. A check reports and never throws.
  */
 class SpanCoherenceTest {
+
+    private static final AtomConstructors ATOMS = TsonTemporal.LIBRARY.atoms().constructors();
 
     private static final Duration LONGEST = Duration.ofNanos(Long.MAX_VALUE);
     private static final List<Duration> DURATIONS = List.of(Duration.ZERO, Duration.ofMinutes(15),
@@ -29,7 +32,7 @@ class SpanCoherenceTest {
             Period.of(1, -12, 0), Period.of(Integer.MAX_VALUE, Integer.MAX_VALUE, 0));
 
     @Test
-    void aDurationParserIsBuiltFromExactlyTheCoherentBodies() {
+    void aDurationAtomIsBuiltFromExactlyTheCoherentBodies() {
         Random random = new Random(1278);
         int coherent = 0;
         for (int n = 0; n < 20_000; n++) {
@@ -44,16 +47,16 @@ class SpanCoherenceTest {
                     exclusiveUpper ? upper : Optional.empty(), fractionDigits, draw(random, DURATIONS));
             if (admits(body::coherenceCheck)) {
                 coherent++;
-                new DurationParser(body);
+                ATOMS.construct(body);
             } else {
-                assertThrows(IllegalStateException.class, () -> new DurationParser(body), body::toString);
+                assertThrows(IllegalStateException.class, () -> ATOMS.construct(body), body::toString);
             }
         }
         assertTrue(coherent > 2_000, "coherent: " + coherent);
     }
 
     @Test
-    void aPeriodParserIsBuiltFromExactlyTheCoherentBodies() {
+    void aPeriodAtomIsBuiltFromExactlyTheCoherentBodies() {
         Random random = new Random(3339);
         int coherent = 0;
         for (int n = 0; n < 20_000; n++) {
@@ -66,9 +69,9 @@ class SpanCoherenceTest {
                     exclusiveUpper ? upper : Optional.empty(), draw(random, PERIODS));
             if (admits(body::coherenceCheck)) {
                 coherent++;
-                new PeriodParser(body);
+                ATOMS.construct(body);
             } else {
-                assertThrows(IllegalStateException.class, () -> new PeriodParser(body), body::toString);
+                assertThrows(IllegalStateException.class, () -> ATOMS.construct(body), body::toString);
             }
         }
         assertTrue(coherent > 2_000, "coherent: " + coherent);

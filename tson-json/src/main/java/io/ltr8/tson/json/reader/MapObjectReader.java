@@ -2,7 +2,7 @@ package io.ltr8.tson.json.reader;
 
 import io.ltr8.bind.DataClassBridge;
 import io.ltr8.tson.schema.atom.AtomRefusal;
-import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.encoding.atom.AtomReads;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.unicode.identifier.ConfusableScope;
@@ -10,6 +10,7 @@ import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonTypeReader;
 import io.ltr8.tson.json.stream.JsonEvent;
 
+import java.lang.invoke.MethodHandle;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -29,7 +30,9 @@ import java.util.Optional;
 final class MapObjectReader implements JsonTypeReader<Object> {
 
     private final MapPlan plan;
-    private final AtomType<?> keyParser;
+
+    /** The key's atom's read as the class a target holds, {@code (CharSequence)Object}, or null for its natural one. */
+    private final MethodHandle keyRead;
 
     /** What makes the key's class of the parsed key, where its target reaches it through a bridge; else null. */
     private final DataClassBridge keyBridge;
@@ -37,10 +40,10 @@ final class MapObjectReader implements JsonTypeReader<Object> {
     private final JsonTypeReader<?> value;
     private final MapBuilder builder;
 
-    MapObjectReader(MapPlan plan, AtomType<?> keyParser, DataClassBridge keyBridge, JsonTypeReader<?> value,
+    MapObjectReader(MapPlan plan, MethodHandle keyRead, DataClassBridge keyBridge, JsonTypeReader<?> value,
                     MapBuilder builder) {
         this.plan = plan;
-        this.keyParser = keyParser;
+        this.keyRead = keyRead;
         this.keyBridge = keyBridge;
         this.value = value;
         this.builder = builder;
@@ -92,7 +95,7 @@ final class MapObjectReader implements JsonTypeReader<Object> {
                 // as a repeat of the first.
                 continue;
             }
-            Object identity = ValueIdentity.of(plan.atoms(), key);
+            Object identity = ValueIdentity.of(plan.keyAtom(), plan.atoms(), key);
             Integer slot = byIdentity.putIfAbsent(identity, keys.size());
             if (slot != null) {
                 at.report(plan.rules().duplicateKey(member.name()));
@@ -118,7 +121,7 @@ final class MapObjectReader implements JsonTypeReader<Object> {
     private Object decodeKey(JsonReadContext at, String memberName) {
         Object key;
         try {
-            key = keyParser.read(memberName);
+            key = keyRead == null ? plan.keyAtom().read(memberName) : AtomReads.read(keyRead, memberName);
         } catch (AtomTypeException e) {
             AtomRefusal refusal = AtomRefusal.of(e, memberName, Object.class).named(plan.displayName() + " key");
             at.report(refusal.code(), refusal.message(), refusal.expected(), refusal.actual());

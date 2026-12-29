@@ -22,7 +22,7 @@ final class TreeMapBuilder implements MapBuilder {
     static final ValueReaderFactory FACTORY = (name, definition, context) -> {
         MapPlan plan = MapPlan.of(name, definition, context);
         return plan.objectForm()
-                ? new MapObjectReader(plan, plan.keyParser(), null, plan.schemaValue(), INSTANCE)
+                ? new MapObjectReader(plan, null, null, plan.schemaValue(), INSTANCE)
                 : new MapPairsReader(plan, plan.schemaKey(), plan.schemaValue(), INSTANCE);
     };
 

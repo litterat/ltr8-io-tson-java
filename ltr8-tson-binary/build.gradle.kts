@@ -10,8 +10,8 @@ dependencies {
     implementation(project(":ltr8-bind"))
 
     // `bytes` is RFC 4648's alphabets, padded, which java.util.Base64 is laxer than, so its parser reads and writes
-    // through ltr8-bytes. `implementation`: the value is a byte[], and no public signature names the library.
-    implementation("io.ltr8:ltr8-bytes:1.0.0")
+    // through ltr8-bytes. `api`: a caller's registered read or write is handed its format.
+    api("io.ltr8:ltr8-bytes:1.0.0")
     // A refused text is quoted by the rule every ltr8 library quotes by.
     implementation("io.ltr8:ltr8-unicode-units:1.0.0")
 

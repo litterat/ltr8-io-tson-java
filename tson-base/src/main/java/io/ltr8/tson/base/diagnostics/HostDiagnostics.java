@@ -1,6 +1,6 @@
 package io.ltr8.tson.base.diagnostics;
 
-import io.ltr8.internet.HostName;
+import io.ltr8.internet.HostNameFormat;
 import io.ltr8.internet.HostSyntaxException;
 import io.ltr8.internet.Idna;
 import io.ltr8.unicode.identifier.Unicode;
@@ -134,7 +134,7 @@ public final class HostDiagnostics {
     /** The lowercase, NFC spelling of {@code name} as a fix to name, where that is a host name. */
     private static String suggestion(String name) {
         String fixed = Unicode.nfc(name.toLowerCase(Locale.ROOT));
-        return !fixed.equals(name) && HostName.isValid(fixed) ? " -- write " + Quote.of(fixed) : "";
+        return !fixed.equals(name) && HostNameFormat.STANDARD.isValid(fixed) ? " -- write " + Quote.of(fixed) : "";
     }
 
     /** The name's length in its A-label form, every label of it already judged. */

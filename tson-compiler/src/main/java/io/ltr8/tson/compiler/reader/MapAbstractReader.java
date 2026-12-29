@@ -2,6 +2,7 @@ package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.tson.base.diagnostics.MapDiagnostics;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.unicode.identifier.ConfusableScope;
 import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonReadContext;
@@ -67,6 +68,9 @@ abstract class MapAbstractReader<T> implements TsonTypeReader<T> {
     final MapBody body;
     final AtomVocabulary atoms;
     final TsonTypeReader<?> keyParser;
+
+    /** The atom of the keys, which compares them; null where they are no atom. */
+    private final RuntimeAtom<?, ?> keyAtom;
     final TsonTypeReader<?> valueParser;
     final SchemaLocation schemaLocation;
 
@@ -101,6 +105,7 @@ abstract class MapAbstractReader<T> implements TsonTypeReader<T> {
         this.body = body;
         this.atoms = atoms;
         this.keyParser = keyParser;
+        this.keyAtom = AtomTypeReader.atomAt(keyParser);
         this.valueParser = valueParser;
         this.schemaLocation = schemaLocation;
         this.rules = new MapDiagnostics(displayName);
@@ -113,7 +118,7 @@ abstract class MapAbstractReader<T> implements TsonTypeReader<T> {
      * refinement of either.
      */
     static boolean keysAreNames(MapBody body, ValueReaderContext context) {
-        return AliasChain.terminalDefinition(body.keyType().name(), context.linked().entries()::get)
+        return AliasChain.terminalDefinition(body.keyType().name(), context.linked()::value)
                 .map(key -> key instanceof IdentifierType)
                 .orElse(false);
     }
@@ -187,7 +192,7 @@ abstract class MapAbstractReader<T> implements TsonTypeReader<T> {
                 keySegment = ValueIdentity.nameOf(key) instanceof String name ? name : String.valueOf(key);
             }
             if (ctx.reported() == before) {
-                if (!seen.add(ValueIdentity.of(atoms, key))) {
+                if (!seen.add(ValueIdentity.of(keyAtom, atoms, key))) {
                     ctx.field(keySegment).report(rules.duplicateKey(keySegment));
                 } else if (names != null && ValueIdentity.nameOf(key) instanceof String name) {
                     Optional<ConfusableScope.Collision> collision = names.add(name);

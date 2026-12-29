@@ -15,7 +15,7 @@ import java.util.Optional;
  * §5.8) -- {@code text_type}'s
  * length and pattern facets plus {@code atom.specification}'s {@code spec}, pinned to RFC 9485, the
  * I-Regexp specification. Pure constraint values, no parsing/validation behavior -- {@code
- * tson-compiler}'s {@code RegexParser} holds one of these and does the actual reading/writing.
+ * RegexTypeConstructor} builds the atom that reads one.
  *
  * <p><b>Every field is flat, mirroring the resolved shape rather than the composition that produced
  * it</b> -- composition always flattens (§5.8), so an instance's wire record carries {@code

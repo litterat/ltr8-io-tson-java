@@ -17,7 +17,7 @@ dependencies {
     // as the tson-schema dependency, model in its own module, engine here. Public tson-compiler signatures
     // return TsonValue, so it is `requires transitive` in module-info and re-declared `api` in the tson module.
     implementation(project(":tson-tree"))
-    // The native RFC 9485 I-Regexp engine. The atom vocabulary (RegexParser, and TextParser/UriParser via
+    // The native RFC 9485 I-Regexp engine. The atom vocabulary (the regex atom, and the text and uri atoms via
     // their `pattern` constraint) validates regex values against it rather than java.util.regex, so this
     // implementation defines I-Regexp semantics rather than inheriting the JVM's. Used internally only (no
     // public tson-compiler signature returns a ltr8-iregex type), so `implementation` + a non-transitive

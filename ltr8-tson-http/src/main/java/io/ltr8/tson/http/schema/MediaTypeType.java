@@ -14,8 +14,8 @@ import java.util.Optional;
 
 /**
  * http.tn's constructor: a media type (RFC 6838) and its parameters (RFC 9110 §8.3.1). Pure
- * constraint value -- {@code MediaTypeParser} holds one and does the reading, through an
- * {@link io.ltr8.http.MediaTypeParser} whose options the facets are.
+ * constraint value -- {@code MediaTypeTypeConstructor}'s atom does the reading, through an
+ * {@link io.ltr8.http.MediaTypeFormat} whose options the facets are.
  *
  * <p>The facets: {@code allow_parameters} admits parameters (false by default); {@code types} lists the top-level
  * types admitted; {@code suffixes} lists RFC 6839 structured suffixes, a suffix admitting a subtype ending
@@ -78,7 +78,7 @@ public record MediaTypeType(TypeChain chain,
      *
      * <p>Every entry of {@code types} and {@code suffixes} must be an RFC 6838 {@code restricted-name}
      * ({@link MediaType#isRestrictedName}), a suffix holding no {@code +}, and neither list may be empty: an empty
-     * list admits no media type at all. These are the rules {@link io.ltr8.http.MediaTypeParser.Builder#build}
+     * list admits no media type at all. These are the rules {@link io.ltr8.http.MediaTypeFormat.Builder#build}
      * refuses an option by, so a coherent body always builds its reader's parser.
      */
     @Override

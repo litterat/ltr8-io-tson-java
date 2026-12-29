@@ -10,8 +10,8 @@ dependencies {
     implementation(project(":ltr8-bind"))
 
     // `uuid` is RFC 9562's one text form, which UUID.fromString is laxer than, so its parser reads through ltr8-uuid.
-    // `implementation`: the value is java.util.UUID, and no public signature names the library.
-    implementation("io.ltr8:ltr8-uuid:1.0.0")
+    // `api`: a caller's registered read or write is handed its format.
+    api("io.ltr8:ltr8-uuid:1.0.0")
     // A refused text is quoted by the rule every ltr8 library quotes by.
     implementation("io.ltr8:ltr8-unicode-units:1.0.0")
 

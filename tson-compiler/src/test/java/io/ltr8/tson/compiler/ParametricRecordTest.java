@@ -63,7 +63,7 @@ class ParametricRecordTest {
     }
 
     private static RecordField fieldOf(TsonCompiledSchema compiled, String entry, String field) {
-        RecordBody body = (RecordBody) compiled.schema().entries().get(entry);
+        RecordBody body = (RecordBody) compiled.schema().value(entry);
         return body.fields().entrySet().stream().filter(f -> f.getKey().equals(field))
                 .map(java.util.Map.Entry::getValue).findFirst().orElseThrow();
     }
@@ -188,7 +188,7 @@ class ParametricRecordTest {
                   holder => { b: box<text> }""");
 
         TypeInline b = inPlace(compiled, "holder", "b");
-        assertEquals(compiled.schema().entries().get("text_box"), b.of(), "one shape");
+        assertEquals(compiled.schema().value("text_box"), b.of(), "one shape");
         assertEquals(List.of("text_box"), instantiationsOf(compiled, "box"));
         assertEquals(TypeRef.of("text"), fieldOf(compiled, "text_box", "v").type(), "T := text");
     }
@@ -381,7 +381,7 @@ class ParametricRecordTest {
                   ids   => [order]""");
 
         assertInstanceOf(io.ltr8.tson.schema.meta.ArrayBody.class,
-                compiled.schema().entries().get("ids"), "the construction in place");
+                compiled.schema().value("ids"), "the construction in place");
     }
 
     // ── The field-absorbing position (§5.8) ───────────────────────

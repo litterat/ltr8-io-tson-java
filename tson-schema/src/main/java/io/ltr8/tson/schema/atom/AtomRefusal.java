@@ -32,15 +32,14 @@ public record AtomRefusal(Diagnostic.Code code, String message, String expected,
     /**
      * The refusal {@code failure} states about {@code text}, read at {@code target}.
      *
-     * <p>Handles the throwables an {@link AtomType#read(String)} raises, which are different facts and are
+     * <p>Handles the throwables an atom's read raises, which are different facts and are
      * deliberately not one code:
      *
      * <ul>
      *   <li>{@link AtomParseException} -- the token is not of the family's form. §8.1's resolver error.</li>
      *   <li>{@link AtomValidationException} -- the value is outside what the family admits. Validation.</li>
-     *   <li>{@link ArithmeticException} from the numeric narrowing -- the family accepted the value and
-     *       {@code target} cannot hold it exactly. Reachable only where the target is narrower than the
-     *       atom guarantees, which is a document written against a wider type than the class declares.</li>
+     *   <li>{@link ArithmeticException} -- the family accepted the value and {@code target} cannot hold it
+     *       exactly: a float's NaN or infinity read to a {@code BigDecimal}.</li>
      *   <li>{@link IllegalArgumentException} from the same -- {@code target} cannot represent the family's
      *       values at all ({@code !number 1.5} at an {@code int} component), so the type-ref and the class
      *       name different things.</li>

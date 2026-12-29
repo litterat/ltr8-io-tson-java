@@ -18,7 +18,7 @@ import java.util.Optional;
  * numeric.tn's {@code integer_type} constructor (Part 2 §5.6/§9): the integer family's atom
  * constraint vocabulary -- bit width/signedness (via {@link IntegerSize}), bounds, and a
  * multiple-of constraint. Pure constraint values, no parsing or validation behavior -- the library's
- * {@code IntegerParser} holds one of these and does the actual reading/writing.
+ * {@code IntegerTypeConstructor} builds the atom that does the actual reading/writing.
  *
  * <p>Also an {@link Atom} variant: {@code integer => !numeric.integer_type {}} is a constructor-application
  * instance (§5.5) whose resolved body is exactly this shape, bound the same way every other {@link

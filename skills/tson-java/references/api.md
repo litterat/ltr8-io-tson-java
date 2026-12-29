@@ -319,18 +319,17 @@ public final class TokenPolicy {                           // §8.2's token poli
 ## `io.ltr8.tson.schema.atom` (module `tson-schema`) — the built-in atom vocabulary
 
 Which tokens each atom family accepts and what host value results, over a `String`, shared by both
-encodings. The contract, `AtomType` and its exceptions, the `AtomVocabulary` a list of libraries' atoms make, and
-`AtomParsers` (a resolved body to its parser) are here; the kernel's parsers are in the unexported
-`io.ltr8.tson.schema.atom.parser`, and every other library's in its own module.
+encodings. The contract, `RuntimeAtom`, `AtomTypeConstructor` and their exceptions, the `AtomVocabulary` a list of
+libraries' atoms make, and `CompiledAtoms` (a resolved body to its atom) are here; the kernel's constructors are in
+`io.ltr8.tson.schema.atom.constructor`, and every other library's in its own module.
 `!rational` and `!complex` read to `ltr8-number`'s `Rational` and `Complex` (below), the network atoms to
 `ltr8-internet`'s values and the JDK's `Inet4Address`/`Inet6Address`.
 
 ```java
-public interface AtomType<T> { … }                 // an atom's parsing contract over text (§5.2)
 public final class AtomVocabulary {                 // the atoms of a list of libraries, each key stated once
-    public Optional<AtomType<?>> forName(String name);  // also forStringContent, forNumberContent and
-                                                        // forTypedPosition(Class<?> host)
-    public Map<Class<?>, WrittenAtom> writes(); … }     // how each host class is written
+    public Optional<RuntimeAtom<?, ?>> instance(String name);  // the atom a built-in name denotes
+    public Optional<HostAtom> atomReading(Class<?> host);      // also atomWriting: the atom a class is read as
+    … }
 public sealed abstract class AtomTypeException extends RuntimeException
         permits AtomParseException, AtomValidationException { public String expected(); }
 ```
@@ -1382,7 +1381,7 @@ public final class NumberConstraintException extends IllegalArgumentException { 
     public enum Constraint { MIN_LENGTH, MAX_LENGTH, EXPONENT, MIN, EXCLUSIVE_MIN, MAX, EXCLUSIVE_MAX, MULTIPLE_OF }
     // EXPONENT: a BigDecimal read's leading digit at a power of ten outside decimal128's, -6,176 to 6,144
 }
-public final class NumberForms {                     // a form's exact value; floatToken writes .nan, +.inf, -.inf
+public final class NumberForms {                     // a form's exact value; floatToken writes .nan, .inf, -.inf
     public static BigInteger toBigInteger(NumberForm form);  public static BigDecimal toBigDecimal(NumberForm.FloatForm f);
     public static String floatToken(Number value);
 }

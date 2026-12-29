@@ -1,5 +1,6 @@
 package io.ltr8.tson.json.reader;
 
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonTypeReader;
@@ -25,12 +26,17 @@ final class MapPairsReader implements JsonTypeReader<Object> {
 
     private final MapPlan plan;
     private final JsonTypeReader<?> key;
+
+    /** The key's atom, which its values compare by, or null ({@link AtomReader#atomAt}). */
+    private final RuntimeAtom<?, ?> keyAtom;
+
     private final JsonTypeReader<?> value;
     private final MapBuilder builder;
 
     MapPairsReader(MapPlan plan, JsonTypeReader<?> key, JsonTypeReader<?> value, MapBuilder builder) {
         this.plan = plan;
         this.key = key;
+        this.keyAtom = AtomReader.atomAt(key);
         this.value = value;
         this.builder = builder;
     }
@@ -97,7 +103,7 @@ final class MapPairsReader implements JsonTypeReader<Object> {
         }
         Object entry = MapEntries.value(plan, value, at.index(1), String.valueOf(index));
         if (decodedKey != null && at.reported() == before
-                && byIdentity.putIfAbsent(ValueIdentity.of(plan.atoms(), decodedKey), index) != null) {
+                && byIdentity.putIfAbsent(ValueIdentity.of(keyAtom, plan.atoms(), decodedKey), index) != null) {
             at.report(plan.rules().duplicateKey(String.valueOf(decodedKey)));
         }
         if (!(at.peek() instanceof JsonEvent.ArrayEnd)) {

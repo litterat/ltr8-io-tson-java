@@ -85,7 +85,7 @@ class ApplicabilityIsIsATopTest {
                 """;
         var entries = BundledTson.of(ProcessorConfig.defaults()
                 .withSchemaAccess(SchemaAccess.of(SchemaSource.ofMap(Map.of(ID, source)))))
-                .resolve(source).entries();
+                .resolve(source).asSchemaValue();
 
         for (String name : List.of("bare", "closed")) {
             Top definition = entries.get(name);

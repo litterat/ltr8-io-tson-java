@@ -22,7 +22,6 @@ import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
 
-import java.math.BigInteger;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -129,7 +128,8 @@ class TinySchemaImportsCoreTn1Test {
 
         Object myPercentageValue = compiledTiny.get("my_percentage")
                 .read(TestDocuments.document("50"));
-        assertEquals(BigInteger.valueOf(50), myPercentageValue);
+        // An unbound position reads its atom's natural value: a range a byte holds is a Byte.
+        assertEquals((byte) 50, myPercentageValue);
 
         // The record case: real TSON data binds directly to the manually-registered MyRecord class,
         // its own "value" field narrowed through numeric.tn's own int32 the same way an ordinary

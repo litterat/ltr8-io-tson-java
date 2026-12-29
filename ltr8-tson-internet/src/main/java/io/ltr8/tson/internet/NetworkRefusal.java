@@ -1,17 +1,14 @@
 package io.ltr8.tson.internet;
 
 import io.ltr8.internet.CidrConstraintException;
-import io.ltr8.internet.CidrNetwork;
-import io.ltr8.internet.CidrNetworkParser;
 import io.ltr8.internet.CidrSyntaxException;
 import io.ltr8.internet.InternetAddressConstraintException;
 import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.unicode.units.Quote;
-import java.util.List;
-import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
- * The four network families' facets mapped onto {@code ltr8-internet}'s parser options, and its refusals onto this
+ * The four network families' facets mapped onto {@code ltr8-internet}'s format options, and its refusals onto this
  * vocabulary's diagnostics, worded here because the library's messages are never shown.
  *
  * <p>[TSON-DATA] §5.5 sorts them: "A token that does not match the named format is a parse error; a CIDR prefix
@@ -27,29 +24,26 @@ final class NetworkRefusal {
     }
 
     /**
-     * The parser {@code builder} makes, its {@code within} and prefix bounds set from the facets. {@code tson-schema}
-     * refuses an empty {@code within} and an incoherent bound before a parser is built ({@code AtomCoherence}), so a
-     * refusal here is an invariant broken.
+     * The format {@code format} builds from the facets. {@code tson-schema} refuses an empty {@code within} and an
+     * incoherent bound before a format is built ({@code AtomCoherence}), so a refusal here is an invariant broken.
      */
-    static <N extends CidrNetwork> CidrNetworkParser<N, N> build(CidrNetworkParser.Builder<N, N> builder,
-            Optional<List<N>> within, Optional<Long> minPrefix, Optional<Long> maxPrefix) {
+    static <F> F build(Supplier<F> format) {
         try {
-            within.ifPresent(builder::within);
-            minPrefix.ifPresent(min -> builder.minPrefix(Math.toIntExact(min)));
-            maxPrefix.ifPresent(max -> builder.maxPrefix(Math.toIntExact(max)));
-            return builder.build();
-        } catch (IllegalArgumentException | ArithmeticException e) {
+            return format.get();
+        } catch (IllegalArgumentException e) {
             throw new IllegalStateException("a network option reached a reader without its coherence check", e);
         }
     }
 
-    static AtomValidationException address(String text, InternetAddressConstraintException.Constraint broken,
-            List<?> within) {
+    /** @param within how many networks {@code within} permits */
+    static AtomValidationException address(CharSequence text, int from, int to,
+            InternetAddressConstraintException.Constraint broken, int within) {
+        String quoted = Quote.of(text, from, to);
         return switch (broken) {
-            case WITHIN -> new AtomValidationException(Quote.of(text) + " lies inside none of this type's permitted "
-                    + "networks", "an address within one of " + within.size() + " permitted network"
-                    + (within.size() == 1 ? "" : "s"));
-            case EXCLUDING -> new AtomValidationException(Quote.of(text) + " lies inside a network this type excludes",
+            case WITHIN -> new AtomValidationException(quoted + " lies inside none of this type's permitted "
+                    + "networks", "an address within one of " + within + " permitted network"
+                    + (within == 1 ? "" : "s"));
+            case EXCLUDING -> new AtomValidationException(quoted + " lies inside a network this type excludes",
                     "an address outside every excluded network");
         };
     }
@@ -60,22 +54,34 @@ final class NetworkRefusal {
                 + ", outside the family range 0-" + familyBits, ">= 0 and <= " + familyBits);
     }
 
-    static AtomValidationException network(String text, int prefixLength, CidrConstraintException.Constraint broken,
-            Optional<Long> minPrefix, Optional<Long> maxPrefix, Optional<? extends List<?>> within) {
+    /** @param within how many networks {@code within} permits */
+    static AtomValidationException network(CharSequence text, int from, int to,
+            CidrConstraintException.Constraint broken, int within) {
+        String quoted = Quote.of(text, from, to);
         return switch (broken) {
-            case ZERO_HOST_BITS -> new AtomValidationException(Quote.of(text)
-                    + " has nonzero host bits under prefix length " + prefixLength
-                    + " -- the value is a network, so every bit beyond the prefix must be zero",
-                    "zero host bits beyond the prefix");
-            case MIN_PREFIX -> new AtomValidationException(Quote.of(text) + " has prefix length " + prefixLength
-                    + ", less than the minimum " + minPrefix.orElseThrow(), ">= " + minPrefix.orElseThrow());
-            case MAX_PREFIX -> new AtomValidationException(Quote.of(text) + " has prefix length " + prefixLength
-                    + ", more than the maximum " + maxPrefix.orElseThrow(), "<= " + maxPrefix.orElseThrow());
-            case WITHIN -> new AtomValidationException(Quote.of(text) + " is a subnet of none of this type's permitted "
-                    + "networks", "a subnet of one of " + within.orElseThrow().size() + " permitted network"
-                    + (within.orElseThrow().size() == 1 ? "" : "s"));
-            case EXCLUDING -> new AtomValidationException(Quote.of(text) + " overlaps a network this type excludes",
+            case WITHIN -> new AtomValidationException(quoted + " is a subnet of none of this type's permitted "
+                    + "networks", "a subnet of one of " + within + " permitted network" + (within == 1 ? "" : "s"));
+            case EXCLUDING -> new AtomValidationException(quoted + " overlaps a network this type excludes",
                     "a network overlapping none of the excluded ones");
+            case ZERO_HOST_BITS, MIN_PREFIX, MAX_PREFIX -> throw new IllegalStateException(broken + " reached a "
+                    + "network's constraint refusal, which the library answers through hostBits or bound");
         };
+    }
+
+    static AtomValidationException hostBits(CharSequence text, int from, int to, long prefixLength) {
+        return new AtomValidationException(Quote.of(text, from, to) + " has nonzero host bits under prefix length "
+                + prefixLength + " -- the value is a network, so every bit beyond the prefix must be zero",
+                "zero host bits beyond the prefix");
+    }
+
+    /** {@code [from, to)} of {@code text}, a network whose {@code prefixLength} breaks {@code bound}. */
+    static AtomValidationException prefix(CharSequence text, int from, int to,
+            CidrConstraintException.Constraint broken, long prefixLength, long bound) {
+        String quoted = Quote.of(text, from, to);
+        return broken == CidrConstraintException.Constraint.MIN_PREFIX
+                ? new AtomValidationException(quoted + " has prefix length " + prefixLength + ", less than the minimum "
+                        + bound, ">= " + bound)
+                : new AtomValidationException(quoted + " has prefix length " + prefixLength + ", more than the maximum "
+                        + bound, "<= " + bound);
     }
 }

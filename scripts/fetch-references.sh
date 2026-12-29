@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 #
-# Fetch the shared conformance test suite into the gitignored .references/ directory.
+# Fetch the shared conformance test suite, and the ltr8 libraries the build includes, into the
+# gitignored .references/ directory.
 #
 #   ltr8-io-tson-test-suite  pinned to SUITE_PIN so the corpus cannot move underneath a build
+#   ltr8-*-java              each pinned to the commit whose formats this tree reads, built from
+#                            source by settings.gradle.kts until each is released
 #
-# The suite is pinned to a commit, never a branch: a vector added or reshaped upstream would
+# Each is pinned to a commit, never a branch: a vector added or reshaped upstream would
 # otherwise turn this repo's CI red with no change here, and a corpus migration would break
-# every consumer at once. Bumping the pin is a deliberate commit.
+# every consumer at once. Bumping a pin is a deliberate commit.
 #
 # Idempotent: re-running fetches only what changed. Pass --force to re-clone from scratch.
 
@@ -52,6 +55,20 @@ fetch_pinned() {
 }
 
 fetch_pinned ltr8-io-tson-test-suite "$SUITE_REPO" "$SUITE_PIN"
+
+# <checkout> <commit>, each from https://github.com/ltr8-io/<checkout>; settings.gradle.kts lists the same.
+while read -r library pin; do
+  fetch_pinned "$library" "https://github.com/ltr8-io/$library" "$pin" </dev/null
+done <<'LIBRARIES'
+ltr8-number-java d93bcb9de60c57e2b0be8d4df21585b4c79d3d95
+ltr8-uuid-java cdec43097795969c16105e863479a6909e4729c7
+ltr8-bytes-java 5b3e320dd646947627661986f9099fd77244f136
+ltr8-jsonpointer-java e122c82fd8f291fe618102ef489bffa8e7c33edf
+ltr8-datetime-java 8d713810cd07f85fc24b3b8c3586b7f8d67ce165
+ltr8-http-java e1afbc15c593dd60e629c09da52cc32d4abcc3e4
+ltr8-internet-java e566c4f804edee853fc458bebe67bca01a619842
+ltr8-unicode-identifier-java 65dc53cfe59a0e05c683c66d7b9da9e59da37367
+LIBRARIES
 
 echo
 echo "References ready in .references/"

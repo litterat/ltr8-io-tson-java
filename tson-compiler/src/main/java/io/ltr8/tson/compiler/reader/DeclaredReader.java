@@ -39,7 +39,7 @@ final class DeclaredReader implements TsonTypeReader<Object> {
         }
         Set<String> namespaces = new HashSet<>();
         context.linked().entries().forEach((entry, value) -> {
-            if (value instanceof NamespaceBody) {
+            if (value.value() instanceof NamespaceBody) {
                 namespaces.add(entry);
             }
         });

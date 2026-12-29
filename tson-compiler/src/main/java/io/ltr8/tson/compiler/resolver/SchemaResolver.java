@@ -32,6 +32,7 @@ import io.ltr8.tson.schema.resolved.ValueByName;
 import io.ltr8.tson.schema.resolved.SlotType;
 import io.ltr8.tson.schema.resolved.HeldValue;
 import io.ltr8.tson.schema.Restatement;
+import io.ltr8.tson.schema.Entry;
 import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.base.SchemaRefusalException;
@@ -1096,7 +1097,7 @@ public final class SchemaResolver {
 
         /** A kernel entry: where the kernel's own resolution resolves a head. */
         Top definition(String name) {
-            return self.schema().entries().get(name);
+            return self.schema().value(name);
         }
 
         /**
@@ -1191,7 +1192,7 @@ public final class SchemaResolver {
         /** The reader for a value of {@code type}, a namespace type's delivering the {@code Namespace} it is. */
         private static TsonTypeReader<?> asValue(TsonCompiledSchema compiled, String type) {
             TsonTypeReader<?> reader = compiled.get(type);
-            return compiled.schema().entries().get(type) instanceof NamespaceBody
+            return compiled.schema().value(type) instanceof NamespaceBody
                     ? new NamespaceInstanceReader(type, reader) : reader;
         }
     }
@@ -1220,15 +1221,16 @@ public final class SchemaResolver {
                 continue;
             }
             TsonSchema imported = loader.resolveLinked(importUri);
-            for (Map.Entry<String, Top> entry : imported.entries().entrySet()) {
-                String name = entry.getKey();
+            for (Map.Entry<String, Entry> arriving : imported.entries().entrySet()) {
+                String name = arriving.getKey();
+                Entry entry = arriving.getValue();
                 String origin = imported.originOf(name);
                 String incumbent = origins.get(name);
                 // A schema map of one path declared by several documents is one map, the union of their members,
                 // each merged under its path; the map's entry is derived from them and carries no annotations of
                 // its own.
                 if (incumbent != null && SchemaPaths.isNestedMap(merged.get(name))
-                        && SchemaPaths.isNestedMap(entry.getValue())) {
+                        && SchemaPaths.isNestedMap(entry.value())) {
                     continue;
                 }
                 if (incumbent != null) {
@@ -1241,10 +1243,11 @@ public final class SchemaResolver {
                     }
                     continue;
                 }
-                merged.put(name, entry.getValue());
-                facts.put(name, imported.factsOf(name));
-                Optional.ofNullable(imported.restatements().get(name))
-                        .ifPresent(restated -> restatements.put(name, restated));
+                merged.put(name, entry.value());
+                facts.put(name, entry.facts());
+                if (!entry.restatements().isEmpty()) {
+                    restatements.put(name, entry.restatements());
+                }
                 if (imported.isKernel(name)) {
                     kernelNames.add(name);
                 }
@@ -1252,7 +1255,7 @@ public final class SchemaResolver {
                 // is as often imported as local -- so the key annotations travel with the entry rather than
                 // being dropped at the import boundary, where the hop would lose them for a second reason. A
                 // schema map's are its declaring document's contribution, and travel nowhere.
-                if (!SchemaPaths.isNestedMap(entry.getValue())) {
+                if (!SchemaPaths.isNestedMap(entry.value())) {
                     importedNameAnnotations.put(name, imported.entries().getAnnotations(name));
                 }
                 origins.put(name, origin);

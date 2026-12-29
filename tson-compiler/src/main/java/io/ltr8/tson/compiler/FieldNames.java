@@ -1,9 +1,9 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.schema.atom.AtomParsers;
-import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.tson.schema.atom.AtomTypeException;
-import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
+import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.tson.compiler.reader.ValueIdentity;
 import io.ltr8.tson.compiler.resolver.NameType;
 import io.ltr8.tson.schema.TsonSchema;
@@ -51,7 +51,7 @@ final class FieldNames {
 
     /**
      * The definition {@code record}'s field names are read by, where its field name type is not the kernel's
-     * default -- what {@link TsonSchema#nameTypes} carries to its readers. A parametric
+     * default -- what {@link io.ltr8.tson.schema.Entry#nameType} carries to its readers. A parametric
      * record's too: no reader reads a value against it, and its member dispatch matches the selectors' keys in
      * the form its members read them. Empty for the default, which every reader applies without being told, and
      * for a type that resolves to nothing.
@@ -65,7 +65,7 @@ final class FieldNames {
     }
 
     /** Every violation among the records in {@code localNames}, in their order. */
-    static List<EnumLabels.Violation> check(AtomVocabulary atoms, Map<String, Top> merged, Set<String> localNames,
+    static List<EnumLabels.Violation> check(CompiledAtoms atoms, Map<String, Top> merged, Set<String> localNames,
                                             Function<String, Top> structure) {
         List<EnumLabels.Violation> violations = new ArrayList<>();
         for (String name : localNames) {
@@ -122,7 +122,7 @@ final class FieldNames {
     }
 
     /** {@code body}'s violation, reported against {@code name} and named in its message as {@code who}. */
-    private static Optional<EnumLabels.Violation> check(AtomVocabulary atoms, String name, String who, Top definition,
+    private static Optional<EnumLabels.Violation> check(CompiledAtoms atoms, String name, String who, Top definition,
                                                         RecordBody body,
                                                         Map<String, Top> merged,
                                                         Function<String, Top> structure) {
@@ -163,8 +163,8 @@ final class FieldNames {
                         + "keyed by text ([TSON-SCHEMA] §5.2)"));
             }
         }
-        Optional<AtomType<?>> parser = AtomParsers.forType(atoms, type.definition());
-        if (parser.isEmpty()) {
+        Optional<RuntimeAtom<?, ?>> atom = atoms.atom(type.definition(), Normalization.NONE);
+        if (atom.isEmpty()) {
             return Optional.empty();
         }
         // Under the default, meta.identifier, a refusal speaks of identifiers as any name's would; only an author's own name
@@ -173,11 +173,12 @@ final class FieldNames {
         String ofType = identifier ? "an identifier" : "a value of its name_type '" + body.nameTypeName() + "'";
         Map<Object, String> seen = new HashMap<>();
         for (String field : body.fields().keySet()) {
-            Optional<EnumLabels.Violation> problem = read(name, who, ofType, parser.get(), field);
+            Optional<EnumLabels.Violation> problem = read(name, who, ofType, atom.get(), field);
             if (problem.isPresent()) {
                 return problem;
             }
-            String earlier = seen.putIfAbsent(ValueIdentity.of(atoms, parser.get().read(field)), field);
+            String earlier = seen.putIfAbsent(ValueIdentity.of(atom.get(), atoms.vocabulary(), atom.get().read(field)),
+                    field);
             if (earlier != null) {
                 return Optional.of(new EnumLabels.Violation(name, who + ": fields '" + earlier + "' and '"
                         + field + "' are one " + (identifier ? "field name"
@@ -190,7 +191,7 @@ final class FieldNames {
             group.optionalMembers().forEach(referenced::add);
         }
         for (String reference : referenced) {
-            Optional<EnumLabels.Violation> problem = read(name, who, ofType, parser.get(), reference);
+            Optional<EnumLabels.Violation> problem = read(name, who, ofType, atom.get(), reference);
             if (problem.isPresent()) {
                 return problem;
             }
@@ -198,10 +199,10 @@ final class FieldNames {
         return Optional.empty();
     }
 
-    private static Optional<EnumLabels.Violation> read(String name, String who, String ofType, AtomType<?> parser,
-                                                       String fieldName) {
+    private static Optional<EnumLabels.Violation> read(String name, String who, String ofType,
+                                                       RuntimeAtom<?, ?> atom, String fieldName) {
         try {
-            parser.read(fieldName);
+            atom.read(fieldName);
             return Optional.empty();
         } catch (AtomTypeException refused) {
             return Optional.of(new EnumLabels.Violation(name, who + ": field name '" + fieldName

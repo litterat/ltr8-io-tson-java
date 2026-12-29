@@ -1,12 +1,10 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.tson.schema.atom.AtomFamily;
-import io.ltr8.tson.schema.atom.AtomType;
-import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.json.stream.JsonEvent;
-import io.ltr8.tson.schema.meta.Atom;
-import io.ltr8.tson.schema.meta.EnumBody;
-import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.tson.schema.atom.AtomCarriage;
+import io.ltr8.tson.schema.atom.AtomLibrary;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
+import io.ltr8.tson.schema.atom.constructor.EnumTypeConstructor;
 
 /**
  * Which JSON value kinds an atom family admits, and how the admitted kind becomes the text its parser reads
@@ -25,57 +23,50 @@ import io.ltr8.tson.schema.meta.Top;
 enum AtomForm {
 
     /**
-     * §5.2's boolean half -- the kernel's {@code boolean}, the general enum rule applied: a JSON boolean or a JSON
-     * string, matched on content against {@code true}/{@code false}, and read as a host {@code Boolean}.
+     * §5.2's boolean half -- the kernel's {@code boolean}, the general enum rule applied: any scalar, matched on
+     * content against {@code true}/{@code false}, and read as a host {@code Boolean}.
      */
-    BOOLEAN,
+    BOOLEAN(AtomCarriage.ANY),
 
     /** §5.3's exact tier: {@code integer} and its refinements, and {@code number}. The literal is the content. */
-    NUMBER,
+    NUMBER(AtomCarriage.NUMBER),
 
     /** §5.5, §5.6 and {@code meta.identifier}: every family whose content grammar lives above the lexer. */
-    STRING,
+    STRING(AtomCarriage.STRING),
 
     /**
      * §5.4's approximate families: a JSON number for the finite grid, and a JSON string for the specials
      * ({@code ".inf"}, {@code "-.inf"}, {@code ".nan"}) and the hex-float production, which JSON's number
-     * grammar cannot spell. An instance admitting the specials has no discrimination class ([TSON-SCHEMA] §5.4,
-     * §8.3).
+     * grammar cannot spell; so no instance has a discrimination class, whatever its facets (§8.3).
      */
-    NUMBER_OR_STRING,
+    NUMBER_OR_STRING(AtomCarriage.NUMBER_OR_STRING),
 
     /**
-     * §5.2's general rule: an enum member's JSON form is the form of its <em>lexical class</em>, so an
-     * identifier member arrives as a string and a boolean member as a JSON boolean. A number never does --
-     * a sparse numeric value set is a member-constrained numeric atom, not an enum.
+     * §5.2's general rule: an enum position matches on content, never on kind -- a string's content, a boolean's
+     * literal, a number's lexeme -- against the members.
      */
-    ENUM;
+    ENUM(AtomCarriage.ANY);
 
-    /**
-     * §5's table, read off the <em>resolved body</em> rather than off a name -- so a schema's own refinement
-     * of a family ({@code price => !decimal ^ { min: 0 }}) takes its parent's form without being listed
-     * anywhere, and a family added to {@code atoms} takes the form its {@link AtomFamily} states. An atom no
-     * family declares ({@code void}) is a string.
-     */
-    static AtomForm of(AtomVocabulary atoms, Top body) {
-        return switch (body) {
-            case EnumBody ignored -> ENUM;
-            case Atom atom -> atoms.familyOf(atom).map(family -> switch (family.form()) {
-                case NUMBER -> NUMBER;
-                case NUMBER_OR_STRING -> NUMBER_OR_STRING;
-                case STRING -> STRING;
-            }).orElse(STRING);
-            default -> throw new IllegalStateException(
-                    "an atom form was asked of a non-atom body: " + body.getClass().getSimpleName());
-        };
+    /** The atom's own carriage, which decides whether a JSON string or a JSON number reaches it. */
+    private final AtomCarriage carried;
+
+    AtomForm(AtomCarriage carried) {
+        this.carried = carried;
     }
 
     /**
-     * {@link #of(AtomVocabulary, Top)} for a body read by {@code parser}: an enum whose members stand for a {@code
-     * Boolean}, as {@code boolean}'s do ({@code AtomParsers.forEntry}), is written as a JSON boolean.
+     * §5's table, read off the position's atom rather than off a name -- so a schema's own refinement of a family
+     * ({@code price => !decimal ^ { min: 0 }}) takes its parent's form without being listed anywhere, and a family
+     * added to the vocabulary takes the form its atom states. An enum's atom carries any scalar (§5.2), and {@code
+     * [true false]}'s, which reads a host {@code Boolean}, is written as a JSON boolean.
      */
-    static AtomForm of(AtomVocabulary atoms, Top body, AtomType<?> parser) {
-        return body instanceof EnumBody && parser.boundTo(Boolean.class).isPresent() ? BOOLEAN : of(atoms, body);
+    static AtomForm of(RuntimeAtom<?, ?> atom) {
+        return switch (atom.carriage()) {
+            case NUMBER -> NUMBER;
+            case NUMBER_OR_STRING -> NUMBER_OR_STRING;
+            case STRING -> STRING;
+            case ANY -> atom instanceof EnumTypeConstructor.BooleanAtom ? BOOLEAN : ENUM;
+        };
     }
 
     /**
@@ -88,11 +79,10 @@ enum AtomForm {
      */
     String contentOf(JsonEvent event) {
         return switch (event) {
-            case JsonEvent.BooleanValue bool when this == BOOLEAN || this == ENUM -> String.valueOf(bool.value());
-            case JsonEvent.NumberValue number when this == NUMBER || this == NUMBER_OR_STRING -> number.literal();
-            case JsonEvent.StringValue string
-                    when this == STRING || this == NUMBER_OR_STRING || this == ENUM || this == BOOLEAN ->
-                    string.value();
+            // A boolean is no content kind a library reads a host class from: only an enum's members are matched on it.
+            case JsonEvent.BooleanValue bool when carried == AtomCarriage.ANY -> String.valueOf(bool.value());
+            case JsonEvent.NumberValue number when carried.admits(AtomLibrary.Content.NUMBER) -> number.literal();
+            case JsonEvent.StringValue string when carried.admits(AtomLibrary.Content.STRING) -> string.value();
             default -> null;
         };
     }
@@ -100,11 +90,11 @@ enum AtomForm {
     /** What this form admits, for a diagnostic's {@code expected}. */
     String describe() {
         return switch (this) {
-            case BOOLEAN -> "a JSON boolean, or a string spelling true or false";
+            case BOOLEAN -> "a JSON boolean, or a string or number spelling true or false";
             case NUMBER -> "a JSON number";
             case STRING -> "a JSON string";
             case NUMBER_OR_STRING -> "a JSON number, or a string for .inf/-.inf/.nan";
-            case ENUM -> "a JSON string or boolean naming a member";
+            case ENUM -> "a JSON string, number or boolean naming a member";
         };
     }
 }

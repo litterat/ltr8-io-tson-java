@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler.resolver;
 
+import io.ltr8.tson.schema.Entry;
 import io.ltr8.tson.compiler.ast.DataValue;
 import io.ltr8.tson.compiler.ast.EmptyBrace;
 import io.ltr8.tson.compiler.ast.TokenForm;
@@ -218,11 +219,11 @@ class KernelBootstrapResolverTest {
 
         assertEquals(List.copyOf(ordinary.entries().keySet()), List.copyOf(bootstrap.entries().keySet()));
         for (String name : ordinary.entries().keySet()) {
-            if (SchemaPaths.isNestedMap(ordinary.entries().get(name))) {
+            if (SchemaPaths.isNestedMap(ordinary.value(name))) {
                 continue; // the map `meta` is derived from its members' entries, each compared on its own
             }
-            assertEquals(ordinary.entries().get(name), bootstrap.entries().get(name), name);
-            assertEquals(ordinary.constructorOf(name), bootstrap.constructorOf(name), name);
+            assertEquals(ordinary.value(name), bootstrap.value(name), name);
+            assertEquals(ordinary.entry(name).map(Entry::constructor), bootstrap.entry(name).map(Entry::constructor), name);
         }
     }
 

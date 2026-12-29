@@ -8,8 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Every scalar family may carry a {@code ~}/{@code =} value on a field ([TSON-SCHEMA] §5.2), which
- * {@code TsonSchemaLinker.checkFieldValue} verifies by asking {@code AtomParsers} for the field type's
- * own parser.
+ * {@code TsonSchemaLinker.checkFieldValue} verifies through the field type's own atom ({@code
+ * CompiledAtoms.atom}).
  *
  * <p>So the test is really of that table's completeness: a family missing from it is reported as "not a
  * scalar type", which is a verdict on the author's schema for a gap in this library. {@code period} was

@@ -4,6 +4,7 @@ import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonTypeReader;
 import io.ltr8.tson.json.tree.JsonValue;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 
 /**
  * Tree mode's atom as a set's element: the node {@link TreeAtomReader} would yield, with the parsed value's
@@ -17,10 +18,12 @@ import io.ltr8.tson.schema.atom.AtomVocabulary;
 final class TreeAtomKeyedReader implements JsonTypeReader<Object> {
 
     private final JsonTypeReader<?> delegate;
+    private final RuntimeAtom<?, ?> atom;
     private final AtomVocabulary atoms;
 
     TreeAtomKeyedReader(JsonTypeReader<?> delegate, AtomVocabulary atoms) {
         this.delegate = delegate;
+        this.atom = AtomReader.atomAt(delegate);
         this.atoms = atoms;
     }
 
@@ -33,6 +36,6 @@ final class TreeAtomKeyedReader implements JsonTypeReader<Object> {
         if (node == null || ctx.reported() > before) {
             return null;
         }
-        return new ValueIdentity.Identified(node, ValueIdentity.of(atoms, value));
+        return new ValueIdentity.Identified(node, ValueIdentity.of(atom, atoms, value));
     }
 }

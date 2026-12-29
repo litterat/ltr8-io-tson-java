@@ -5,19 +5,31 @@ are declared in (`schema.meta`, `unicode`; `schema.atom` holds the atom contract
 mechanics; numeric.tn's, binary.tn's, temporal.tn's, net.tn's, uuid.tn's and http.tn's records are each their library
 module's),
 `TsonSchemaRegistry`/`TsonSchema`/`TsonSchemaLoader`, `TsonBundledSchemas`, and `schema.resolved`, exported to
-`tson-compiler` alone. And the kernel's library, `TsonKernel`: its parsers in the unexported `schema.atom.parser`, and
-in `schema.atom` `AtomParsers`, `AtomRefusal`, §7.7's name grammar (`IdentifierGrammar`) and a reference's
+`tson-compiler` alone. And the kernel's library, `TsonKernel`: its atoms' type constructors in the exported
+`schema.atom.constructor`, and in `schema.atom` the contract they are built on (`AtomTypeConstructor`, `RuntimeAtom`),
+`AtomVocabulary`, `CompiledAtoms`, `AtomRefusal`, §7.7's name grammar (`IdentifierGrammar`) and a reference's
 (`ReferenceGrammar`). Read `design/base-types-and-atom-vocabulary.md` for the atoms,
 `design/linking-and-compilation.md` for the registry and identity, `design/namespace-types-and-value-entries.md` for
 `NamespaceBody`, `Namespace` and `ValueEntry`, `design/parametric-records.md` for a parametric record (`RecordBody`
 with `parameters`, `Param`, `ParamRef`, `ParametricEntry`).
 
 - Knows no library but the kernel: nothing here names an `ltr8-tson-*` module, and a kernel constant reads in the
-  kernel's own atoms (`AtomParsers.forType(Top)`). A test of a kernel parser composes `TsonKernel.LIBRARY`; one
+  kernel's own atoms (`KernelAtoms.forType(Top)`). A test of a kernel atom composes `TsonKernel.LIBRARY`; one
   needing another library's atoms belongs in that library's module, or in `tson-compiler`'s `atom` tests where it
   composes several.
-- `AtomType` takes text only. Anything depending on *how* a token was written (`value`, `Token`) stays in the encoding.
-- `AtomParsers` is the one answer to "which parser reads this body"; the compiled readers and the linker both ask it.
+- A `RuntimeAtom` reads and writes text only. Anything depending on *how* a token was written (`value`, `Token`) stays
+  in the encoding.
+- An atom implements the slice read and the write of its natural type, and offers a bound class nothing else but what
+  its family's `AtomMethods` table states or a caller registers on the constructor's builder. Nothing is found by
+  reflection, and no class is offered by default: a family offers `String` by stating it, as the text as given once
+  it reads, and a class not offered is refused when the reader is built.
+- An atom's class follows its definition's value set (an integer's range, a float's width, an enum of `true` and
+  `false`), so a bound class narrower than that set is refused when the reader is built, never checked per read.
+- `CompiledAtoms` is the one answer to "which atom reads this body"; the compiled readers and the linker both ask it,
+  and the linker's `Entry.runtime` is built by its `construct`. An entry holds an atom only of its own value.
+- `AtomVocabulary.atomReading`/`atomWriting` find the atom for a host class with no schema type: the one named atom
+  whose natural type is the class, else the library's `defaultFor`, else a refusal naming the candidates. A token's
+  form never chooses.
 - Pattern facets are `String`, matched through `ltr8-iregex` (I-Regexp) — never `java.util.regex`.
 - `IdentifierGrammar.PROFILE` is built from `IdentifierType.IDENTIFIER`, never restated; `validate`/`hygiene` report
   and never throw.

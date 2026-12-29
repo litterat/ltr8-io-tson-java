@@ -167,7 +167,7 @@ class DefinitionResolverTest {
                         IdentifierPolicy.none(), (slot, slotType, reference, cell) -> { }, false);
             }
         };
-        return new DefinitionResolver(ATOMS, reader, null, vocabulary.schema().entries()::get, definitionGetter, null,
+        return new DefinitionResolver(ATOMS, reader, null, vocabulary.schema()::value, definitionGetter, null,
                 SchemaPositions.none(), facts, n -> true, vocabulary.compiledSchema()::isKernel, null);
     }
 
@@ -1089,7 +1089,7 @@ class DefinitionResolverTest {
     void aConstructionLeftOpenWritingEveryRequiredFieldIsRefused() {
         // integer_type is a constructor of types, so `!integer_type ^ { ... }` is its construction left open (§5.5);
         // it has no required field, so nothing is left open, and the construction is written without the `^`.
-        Namespace<Top> metaKernelEntries = numericCompiled().schema().entries();
+        Namespace<Top> metaKernelEntries = numericCompiled().schema().asSchemaValue();
         DefinitionResolver metaKernelBackedResolver = new DefinitionResolver(ATOMS, NEVER_CALLED, metaKernelEntries::get,
                 metaKernelEntries::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
@@ -1145,7 +1145,7 @@ class DefinitionResolverTest {
         // "integer_type" (the constructor int8's own refinement source resolves through), which was
         // never something namespace lookup alone could provide.
         TsonCompiledVocabulary kernelVocabulary = numericCompiled();
-        Namespace<Top> metaKernelEntries = kernelVocabulary.schema().entries();
+        Namespace<Top> metaKernelEntries = kernelVocabulary.schema().asSchemaValue();
         Map<String, Top> chainNamespace = new LinkedHashMap<>(metaKernelEntries.entries());
         DefinitionResolver instanceResolver = definitionResolverFor(kernelVocabulary, chainNamespace::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
@@ -1189,7 +1189,7 @@ class DefinitionResolverTest {
     @Test
     void atomRefinementRejectsBoundsThatWidenTheSource() {
         TsonCompiledVocabulary kernelVocabulary = numericCompiled();
-        Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().entries().entries());
+        Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().asSchemaValue().entries());
         DefinitionResolver instanceResolver = definitionResolverFor(kernelVocabulary, chainNamespace::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
                 !!import:"https://tson.io/2027/41/m/numeric.tn"
@@ -1221,7 +1221,7 @@ class DefinitionResolverTest {
     @Test
     void iriRefinementMayWithdrawRelativeReferencesButNotRestoreThem() {
         TsonCompiledVocabulary netVocabulary = netCompiled();
-        Map<String, Top> chainNamespace = new LinkedHashMap<>(netVocabulary.schema().entries().entries());
+        Map<String, Top> chainNamespace = new LinkedHashMap<>(netVocabulary.schema().asSchemaValue().entries());
         DefinitionResolver instanceResolver = definitionResolverFor(netVocabulary, chainNamespace::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
                 !!import:"https://tson.io/2027/41/m/net.tn"
@@ -1246,7 +1246,7 @@ class DefinitionResolverTest {
     @Test
     void iriRefinementNarrowsSchemesAndMayWithdrawFragmentsButNotRestoreThem() {
         TsonCompiledVocabulary netVocabulary = netCompiled();
-        Map<String, Top> chainNamespace = new LinkedHashMap<>(netVocabulary.schema().entries().entries());
+        Map<String, Top> chainNamespace = new LinkedHashMap<>(netVocabulary.schema().asSchemaValue().entries());
         DefinitionResolver instanceResolver = definitionResolverFor(netVocabulary, chainNamespace::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
                 !!import:"https://tson.io/2027/41/m/net.tn"
@@ -1280,7 +1280,7 @@ class DefinitionResolverTest {
     @Test
     void atomRefinementAcceptsBoundsThatGenuinelyTighten() {
         TsonCompiledVocabulary kernelVocabulary = numericCompiled();
-        Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().entries().entries());
+        Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().asSchemaValue().entries());
         DefinitionResolver instanceResolver = definitionResolverFor(kernelVocabulary, chainNamespace::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
                 !!import:"https://tson.io/2027/41/m/numeric.tn"
@@ -1323,7 +1323,7 @@ class DefinitionResolverTest {
     @Test
     void anAtomBodyWhoseOwnFacetsContradictEachOtherIsRejected() {
         TsonCompiledVocabulary kernelVocabulary = numericCompiled();
-        Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().entries().entries());
+        Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().asSchemaValue().entries());
         DefinitionResolver instanceResolver = definitionResolverFor(kernelVocabulary, chainNamespace::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
                 !!import:"https://tson.io/2027/41/m/numeric.tn"
@@ -1348,7 +1348,7 @@ class DefinitionResolverTest {
                 () -> instanceResolver.resolve(schemaMap.declarations().get("emptyText")));
         assertTrue(text.getMessage().contains("min_length 10 is above max_length 3"), text.getMessage());
 
-        // Not merely vacuous: IntegerParser divides by this facet, so leaving it unchecked turns a read
+        // Not merely vacuous: the integer atom divides by this facet, so leaving it unchecked turns a read
         // of an otherwise valid document into an ArithmeticException reported as a library fault.
         SchemaValidationException step = assertThrows(SchemaValidationException.class,
                 () -> instanceResolver.resolve(schemaMap.declarations().get("zeroStep")));
@@ -1374,7 +1374,7 @@ class DefinitionResolverTest {
     @Test
     void atomRefinementInheritsARequiredFieldItsSourceAlreadyFixed() {
         TsonCompiledVocabulary bundledVocabulary = compiledBundled();
-        Map<String, Top> namespace = new LinkedHashMap<>(bundledVocabulary.schema().entries().entries());
+        Map<String, Top> namespace = new LinkedHashMap<>(bundledVocabulary.schema().asSchemaValue().entries());
         DefinitionResolver resolver = definitionResolverFor(bundledVocabulary, namespace::get);
         namespace.put("float32", resolver.resolve(schemaMapFromCoreFixture().declarations().get("float32")));
         SchemaMap schemaMap = new TsonSchemaParser("""
@@ -1397,7 +1397,7 @@ class DefinitionResolverTest {
     @Test
     void atomRefinementChecksTextLengthsThroughTheTextFamilysOwnRule() {
         TsonCompiledVocabulary kernelVocabulary = compiledKernel();
-        Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().entries().entries());
+        Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().asSchemaValue().entries());
         DefinitionResolver instanceResolver = definitionResolverFor(kernelVocabulary, chainNamespace::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
                 !!import:"https://tson.io/2027/41/m/meta.tn"
@@ -1427,7 +1427,7 @@ class DefinitionResolverTest {
     @Test
     void aWrongTypedMemberInARefinementBodyIsASchemaErrorNotALibraryGap() {
         TsonCompiledVocabulary kernelVocabulary = numericCompiled();
-        Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().entries().entries());
+        Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().asSchemaValue().entries());
         DefinitionResolver instanceResolver = definitionResolverFor(kernelVocabulary, chainNamespace::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
                 !!import:"https://tson.io/2027/41/m/numeric.tn"
@@ -1452,7 +1452,7 @@ class DefinitionResolverTest {
     @Test
     void aJsonSchemaShapedFacetInARefinementBodyIsRejectedAndAnsweredWithTheRealVocabulary() {
         TsonCompiledVocabulary kernelVocabulary = numericCompiled();
-        Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().entries().entries());
+        Map<String, Top> chainNamespace = new LinkedHashMap<>(kernelVocabulary.schema().asSchemaValue().entries());
         DefinitionResolver instanceResolver = definitionResolverFor(kernelVocabulary, chainNamespace::get);
         SchemaMap schemaMap = new TsonSchemaParser("""
                 !!import:"https://tson.io/2027/41/m/numeric.tn"
@@ -1475,7 +1475,7 @@ class DefinitionResolverTest {
         SchemaMap schemaMap = new TsonSchemaParser("""
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !schema { bad => !text ^ { min_length: 1 } }""").parseSchemaDocument().body();
-        Map<String, Top> namespace = new LinkedHashMap<>(compiledKernel().schema().entries().entries());
+        Map<String, Top> namespace = new LinkedHashMap<>(compiledKernel().schema().asSchemaValue().entries());
         DefinitionResolver gapResolver = new DefinitionResolver(ATOMS, NEVER_CALLED, namespace::get, namespace::get);
 
         UnsupportedOperationException thrown = assertThrows(UnsupportedOperationException.class,
@@ -1492,7 +1492,7 @@ class DefinitionResolverTest {
         SchemaMap schemaMap = new TsonSchemaParser("""
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !schema { bad => !text ^ { min_length: 1 } }""").parseSchemaDocument().body();
-        Map<String, Top> namespace = new LinkedHashMap<>(compiledKernel().schema().entries().entries());
+        Map<String, Top> namespace = new LinkedHashMap<>(compiledKernel().schema().asSchemaValue().entries());
         IllegalStateException fault = new IllegalStateException("an invariant broke");
         DefinitionResolver faulty = new DefinitionResolver(ATOMS, (type, value) -> {
             throw fault;
@@ -1508,7 +1508,7 @@ class DefinitionResolverTest {
         SchemaMap schemaMap = new TsonSchemaParser("""
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !schema { noted => @boolean:true { x: text } }""").parseSchemaDocument().body();
-        Map<String, Top> namespace = new LinkedHashMap<>(compiledKernel().schema().entries().entries());
+        Map<String, Top> namespace = new LinkedHashMap<>(compiledKernel().schema().asSchemaValue().entries());
         IllegalStateException fault = new IllegalStateException("an invariant broke");
         DefinitionResolver faulty = new DefinitionResolver(ATOMS, NEVER_CALLED, (type, value, foreign) -> {
             throw fault;
@@ -1581,7 +1581,9 @@ class DefinitionResolverTest {
     private static TsonCompiledVocabulary compiledKernel() {
         TsonResolvedSchema metaKernel = KernelBootstrapResolver.kernelSchema();
         TsonSchema linked = TsonSchemaLinker.linkBootstrap(metaKernel);
-        return compileAsVocabulary(linked.entries().entries(), linked.facts());
+        Map<String, EntryFacts> facts = new LinkedHashMap<>();
+        linked.entries().forEach((name, entry) -> facts.put(name, entry.facts()));
+        return compileAsVocabulary(linked.asSchemaValue().entries(), facts);
     }
 
     /**
@@ -1621,8 +1623,8 @@ class DefinitionResolverTest {
             TsonResolvedSchema resolvedSchema = new SchemaResolver(throwawayLoader).resolveSchema(document);
             TsonSchema registered = registry.register(TsonSchemaLinker.link(resolvedSchema, registry));
             // Every registered schema's entries together: the libraries are siblings over meta.tn.
-            registered.entries().entries().forEach(entries::putIfAbsent);
-            facts.putAll(registered.facts());
+            registered.asSchemaValue().entries().forEach(entries::putIfAbsent);
+            registered.entries().forEach((name, entry) -> facts.put(name, entry.facts()));
         }
         return compileAsVocabulary(entries, facts);
     }
@@ -2088,7 +2090,7 @@ class DefinitionResolverTest {
         SchemaDocument document = new TsonSchemaParser("""
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !schema { %s }""".formatted(body)).parseSchemaDocument();
-        Map<String, Top> namespace = new LinkedHashMap<>(kernelVocabulary.schema().entries().entries());
+        Map<String, Top> namespace = new LinkedHashMap<>(kernelVocabulary.schema().asSchemaValue().entries());
         Top last = null;
         for (SchemaMap.Declaration declaration : document.body().declarations().values()) {
             last = definitionResolverFor(kernelVocabulary, namespace::get, snippetFacts).resolve(declaration);

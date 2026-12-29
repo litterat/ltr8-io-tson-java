@@ -21,7 +21,7 @@ import java.util.Optional;
  * The kernel's {@code identifier_type} constructor ({@code text_type & atom.specification & { ... }}) -- a
  * UAX #31 identifier profile, with {@code text_type}'s facets applied inside it: lengths, a {@code pattern} such
  * as a naming convention, and {@code members} for a closed vocabulary of names. Pure constraint values;
- * the kernel's {@code IdentifierParser} holds one and does the reading, through the
+ * the kernel's {@code IdentifierTypeConstructor} builds the atom that reads one, through the
  * {@link IdentifierProfile} that {@link #profile()} builds.
  *
  * <p>The profile facets are {@code start} and {@code continue} (the Unicode property each set is drawn from),

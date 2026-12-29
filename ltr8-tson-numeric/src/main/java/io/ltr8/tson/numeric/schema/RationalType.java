@@ -16,7 +16,7 @@ import java.util.Optional;
 
 /**
  * numeric.tn's {@code rational_type} constructor (§5.6's {@code rational} atom). Pure
- * constraint values, no parsing/validation behavior -- the library's {@code RationalParser}
+ * constraint values, no parsing/validation behavior -- the library's {@code RationalTypeConstructor}
  * holds one of these and does the actual reading/writing.
  *
  * <p>Also an {@link Atom} variant: {@code rational => !numeric.rational_type {}} is a
@@ -101,7 +101,7 @@ public record RationalType(TypeChain chain,
      * {@code min: 6/8} above {@code max: 2/4}.
      *
      * <p>A zero {@code multiple_of} is not the crash it is for {@link IntegerType} and {@link
-     * DecimalType} -- {@code RationalParser} guards its own divisor and degrades to rejecting every
+     * DecimalType} -- the atom guards its own divisor and degrades to rejecting every
      * value -- but "admits nothing" is the incoherence this check exists to name, so it is reported
      * on the same terms.
      */

@@ -12,12 +12,11 @@ import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonDataStream;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.schema.TsonSchema;
-import io.ltr8.tson.schema.EntryFacts;
+import io.ltr8.tson.schema.Entry;
 import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -64,11 +63,8 @@ class BindingCandidatesReadTest {
 
     /** {@code linked} with every entry's source position dropped, as a resolved form read back holds it. */
     private static TsonSchema positionless(TsonSchema linked) {
-        Map<String, EntryFacts> facts = new LinkedHashMap<>();
-        linked.facts().forEach((name, fact) -> facts.put(name,
-                new EntryFacts(Optional.empty(), fact.annotations(), fact.constructor())));
-        return new TsonSchema(linked.id(), linked.imports(), linked.entries(), linked.bootstrap(), facts,
-                linked.restatements(), linked.entryOrigins(), linked.enumForms(), linked.nameTypes(),
+        return new TsonSchema(linked.id(), linked.imports(), linked.entries().mapValues(entry ->
+                entry.withFacts(entry.facts().withPosition(Optional.empty()))), linked.bootstrap(),
                 linked.registry(), linked.contentHash());
     }
 
@@ -94,11 +90,10 @@ class BindingCandidatesReadTest {
     void theScopeADiagnosticNamesIsACanonicalIdentity() {
         Tson tson = tson(Map.of());
         TsonSchema resolved = tson.resolve(SOURCES.get(HOST));
-        Map<String, String> imported = new LinkedHashMap<>(resolved.entryOrigins());
-        imported.values().removeIf(resolved.identity()::equals);
-        TsonSchema linked = new TsonSchema(resolved.id(), resolved.imports(), resolved.entries(),
-                resolved.bootstrap(), resolved.facts(), resolved.restatements(), imported, resolved.enumForms(),
-                resolved.nameTypes(), resolved.registry(), resolved.contentHash());
+        TsonSchema linked = new TsonSchema(resolved.id(), resolved.imports(), resolved.entries().mapValues(entry ->
+                entry.origin().equals(Optional.of(resolved.identity())) ? new Entry(entry.value(), entry.facts(),
+                        Optional.empty(), entry.restatements(), entry.enumForm(), entry.nameType(), entry.runtime())
+                        : entry), resolved.bootstrap(), resolved.registry(), resolved.contentHash());
 
         List<Diagnostic> problems = new ArrayList<>();
         read(tson.treeRegistry().compile(linked), "h", "{ v: { n: x } }", problems::add);

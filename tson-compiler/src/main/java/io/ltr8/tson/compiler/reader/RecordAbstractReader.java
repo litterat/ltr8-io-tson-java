@@ -10,8 +10,8 @@ import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
-import io.ltr8.tson.schema.atom.AtomParsers;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.compiler.ast.TokenForm;
 import io.ltr8.tson.compiler.stream.*;
@@ -131,7 +131,7 @@ abstract class RecordAbstractReader<T> implements TsonTypeReader<T> {
      * raw-parsed token against a narrowed one would report a contradiction between two spellings of the same
      * number.
      */
-    private record FixedCheck(Object value, TsonTypeReader<?> parser) {
+    private record FixedCheck(Object value, TsonTypeReader<?> parser, RuntimeAtom<?, ?> atom) {
     }
 
     /** Called once per recognized, non-fixed field {@link #readFields}/{@link #readPositional} decode -- may be called more than once for the same {@code schemaIndex} on a duplicate field name; the last call wins. */
@@ -473,10 +473,10 @@ abstract class RecordAbstractReader<T> implements TsonTypeReader<T> {
                 throw new IllegalStateException("'" + name + "': name_type '" + body.nameTypeName() + "' reached a "
                         + "reader as no identifier family; the linker admits only one");
             }
-            return new TsonReadContext.FieldNameRule(body.nameTypeName(), AtomParsers.forType(context.atoms(), identifiers)
-                    .orElseThrow(() -> new IllegalStateException("'" + name + "': name_type '" + body.nameTypeName()
-                            + "' has no reader of its own")), identifiers.profile(),
-                    context.linked().nameForm(name, body));
+            return new TsonReadContext.FieldNameRule(body.nameTypeName(), context.linked().compiledAtoms()
+                    .atom(identifiers, Normalization.NONE).orElseThrow(() -> new IllegalStateException("'" + name
+                            + "': name_type '" + body.nameTypeName() + "' has no atom of its own")),
+                    identifiers.profile(), context.linked().nameForm(name, body));
         }).orElse(TsonReadContext.FieldNameRule.DEFAULT_NAME_TYPE);
     }
 
@@ -965,7 +965,8 @@ abstract class RecordAbstractReader<T> implements TsonTypeReader<T> {
             // of nothing.
             return;
         }
-        if (!Objects.equals(ValueIdentity.of(atoms, written), ValueIdentity.of(atoms, check.value()))) {
+        if (!Objects.equals(ValueIdentity.of(check.atom(), atoms, written),
+                ValueIdentity.of(check.atom(), atoms, check.value()))) {
             fieldCtx.report(rules.fixedFieldContradicted(fieldName, Rendered.value(check.value()),
                     Rendered.value(written)));
             return;
@@ -1007,7 +1008,7 @@ abstract class RecordAbstractReader<T> implements TsonTypeReader<T> {
                         + "schema linked, but its reader refuses it -- " + e.getMessage(), e);
             }
             if (schema.role() == FieldRole.FIXED) {
-                fixedCheck[i] = new FixedCheck(value, built);
+                fixedCheck[i] = new FixedCheck(value, built, AtomTypeReader.atomAt(built));
             }
             if (field.parser() != built) {
                 try {

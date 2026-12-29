@@ -39,7 +39,7 @@ class ExternResolvedFormTest {
     @Test
     void theEntryIsWrittenByItsReferenceAndReadsBack() {
         Tson tson = world.tson();
-        Extern resolved = assertInstanceOf(Extern.class, envelope(tson).entries().get("order_v1"));
+        Extern resolved = assertInstanceOf(Extern.class, envelope(tson).value("order_v1"));
         assertEquals(new Extern(SchemaReference.parse(ORDER_1), "order"), resolved);
 
         String written = tson.objectWriter().toTson(resolved);
@@ -59,7 +59,7 @@ class ExternResolvedFormTest {
         tson.resolve(ExternWorld.text("https://example.test/spelled.tn",
                 extern("order_v1", "http://Example.TEST/order-1.tn" + pin, "order")));
         Extern resolved = assertInstanceOf(Extern.class, tson.schemaRegistry().get("https://example.test/spelled.tn")
-                .orElseThrow().entries().get("order_v1"));
+                .orElseThrow().value("order_v1"));
 
         assertEquals(new Extern(SchemaReference.parse(ORDER_1 + pin), "order"), resolved);
         String written = tson.objectWriter().toTson(resolved);
@@ -86,7 +86,7 @@ class ExternResolvedFormTest {
     @Test
     void aUseIsWrittenByTheLocalName() {
         RecordBody envelope = assertInstanceOf(RecordBody.class,
-                envelope(world.tson()).entries().get("envelope"));
+                envelope(world.tson()).value("envelope"));
         assertEquals("order_v1", assertInstanceOf(TypeRef.class, envelope.fields().get("body").type()).name());
     }
 }

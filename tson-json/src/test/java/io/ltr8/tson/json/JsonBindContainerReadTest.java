@@ -214,6 +214,23 @@ class JsonBindContainerReadTest {
         assertTrue(e.getMessage().contains("field 'tags''s element cannot produce"), e.getMessage());
     }
 
+    public record CountsAsText(List<String> tags, long[] scores, List<String> counts, List<String> maybe,
+                               Set<UUID> ids, List<Address> addresses) {
+    }
+
+    /**
+     * Held until the owner rules: a JSON number's text as given is its literal, where text binds the token's own
+     * spelling, so a number-carried atom binds no {@code String} here ([TSON-JSON] §1.5).
+     */
+    @Test
+    void aNumberCarriedElementBindsNoTextTarget() {
+        Map<String, Class<?>> bindings = new HashMap<>(BINDINGS);
+        bindings.put("bag", CountsAsText.class);
+        BindMismatchException e = assertThrows(BindMismatchException.class, () -> compile(bindings));
+        assertTrue(e.getMessage().contains("field 'counts''s element cannot produce java.lang.String"),
+                e.getMessage());
+    }
+
     /** {@code [int32?]} admits a void element, which an {@code int[]} has nowhere to hold. */
     @Test
     void optionalElementsCannotReachAPrimitiveArray() {

@@ -45,6 +45,10 @@ final class TreeAtomReader implements JsonTypeReader<JsonValue> {
         this.delegate = delegate;
     }
 
+    JsonTypeReader<?> delegate() {
+        return delegate;
+    }
+
     @Override
     public JsonValue read(JsonReadContext ctx) {
         JsonEvent event = ctx.peek();

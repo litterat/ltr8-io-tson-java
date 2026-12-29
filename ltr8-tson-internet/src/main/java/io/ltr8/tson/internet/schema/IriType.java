@@ -15,7 +15,7 @@ import java.util.Optional;
  * net.tn's {@code iri_type} constructor (§5.5's {@code iri} and {@code iri_reference} atoms): {@code
  * text_type}'s length and pattern facets, {@code atom.specification}'s {@code spec} pinned to RFC 3987, and
  * {@code uri_type}'s own {@code schemes}, {@code allow_relative} and {@code allow_fragment}. Pure constraint
- * values -- {@code IriParser} holds one of these and does the reading.
+ * values -- {@code IriTypeConstructor}'s atom does the reading.
  *
  * <p>A separate family from {@link UriType} because the grammar is a different RFC's: RFC 3987 admits
  * characters beyond US-ASCII, which RFC 3986 does not. The facets are {@code uri_type}'s and mean the same,

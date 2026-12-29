@@ -36,6 +36,10 @@ final class AtomTreeReader implements TsonTypeReader<TsonValue>, UseSite.Renamed
         return new AtomTreeReader(renameable.renamed(displayName), typeRef.orElse(null), annotationTypes);
     }
 
+    TsonTypeReader<?> delegate() {
+        return delegate;
+    }
+
     AtomTreeReader(TsonTypeReader<?> delegate, String typeRef, AnnotationTypes annotationTypes) {
         this.delegate = delegate;
         this.typeRef = Optional.ofNullable(typeRef);

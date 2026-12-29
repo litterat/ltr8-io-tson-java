@@ -9,11 +9,13 @@ import io.ltr8.bind.DataClassAnnotated;
 import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassMap;
 import io.ltr8.bind.DataClassRecord;
-import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomBindException;
+import io.ltr8.tson.schema.atom.AtomRangeException;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonTypeReader;
 import io.ltr8.tson.schema.meta.Namespace;
 
+import java.lang.invoke.MethodHandle;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,7 +35,7 @@ final class BindMapBuilder implements MapBuilder {
         MapPlan plan = MapPlan.of(name, definition, context);
         BindMapBuilder builder = new BindMapBuilder(null, null, null);
         return plan.objectForm()
-                ? new MapObjectReader(plan, plan.keyParser(), null, plan.schemaValue(), builder)
+                ? new MapObjectReader(plan, null, null, plan.schemaValue(), builder)
                 : new MapPairsReader(plan, plan.schemaKey(), plan.schemaValue(), builder);
     };
 
@@ -89,13 +91,19 @@ final class BindMapBuilder implements MapBuilder {
                         + keyClass.typeClass().getName() + " structurally");
                 return map;
             }
-            Optional<AtomType<?>> keyParser = plan.keyParser().boundTo(key.dataClass());
-            if (keyParser.isEmpty()) {
+            MethodHandle keyRead;
+            try {
+                keyRead = plan.keyRead(key.dataClass());
+            } catch (AtomRangeException narrower) {
+                mismatches.add(what + "'s key " + narrower.getMessage() + ", which is what " + targetName
+                        + "'s key binds");
+                return map;
+            } catch (AtomBindException refused) {
                 mismatches.add(what + "'s key cannot produce " + key.dataClass().getName() + ", which is what "
                         + targetName + "'s key binds");
                 return map;
             }
-            return new MapObjectReader(plan, keyParser.get(), key.bridge().orElse(null), value, builder);
+            return new MapObjectReader(plan, keyRead, key.bridge().orElse(null), value, builder);
         }
         MapPairsReader pairs = (MapPairsReader) map;
         return new MapPairsReader(pairs.plan(),

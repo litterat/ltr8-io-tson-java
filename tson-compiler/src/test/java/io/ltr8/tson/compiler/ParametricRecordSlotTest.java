@@ -63,7 +63,7 @@ class ParametricRecordSlotTest {
                   boxes => <T> { items: box<T> }
                   bb => boxes<text>
                 """);
-        RecordBody bb = (RecordBody) compiled.schema().entries().get("bb");
+        RecordBody bb = (RecordBody) compiled.schema().value("bb");
         TypeInline items = assertInstanceOf(TypeInline.class, bb.fields().get("items").type());
         assertEquals("box<text>", items.text());
         assertEquals(TypeRef.of("text"), ((RecordBody) items.of()).fields().get("v").type());
@@ -85,9 +85,9 @@ class ParametricRecordSlotTest {
                 "  arr => <T> { v: ( text | T ) }");
         for (int i = 0; i < admitted.size(); i++) {
             TypeInline explicit = (TypeInline) ((RecordBody) compile(admitted.get(i) + "\n  a => arr<int32>")
-                    .schema().entries().get("a")).fields().get("v").type();
+                    .schema().value("a")).fields().get("v").type();
             TypeInline written = (TypeInline) ((RecordBody) compile(sugar.get(i) + "\n  a => arr<int32>")
-                    .schema().entries().get("a")).fields().get("v").type();
+                    .schema().value("a")).fields().get("v").type();
             assertEquals(written, explicit, admitted.get(i));
         }
     }
@@ -110,9 +110,9 @@ class ParametricRecordSlotTest {
                 nonempty + "  arr => <T> { v: nonempty<T> }");
         explicitToSugar.forEach((explicitSpelling, sugar) -> {
             TypeInline explicit = (TypeInline) ((RecordBody) compile(explicitSpelling + "\n  a => arr<int32>")
-                    .schema().entries().get("a")).fields().get("v").type();
+                    .schema().value("a")).fields().get("v").type();
             TypeInline written = (TypeInline) ((RecordBody) compile(sugar + "\n  a => arr<int32>")
-                    .schema().entries().get("a")).fields().get("v").type();
+                    .schema().value("a")).fields().get("v").type();
             assertEquals(written, explicit, explicitSpelling);
         });
     }

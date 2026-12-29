@@ -22,15 +22,14 @@ import java.util.stream.Stream;
 /**
  * The kernel's {@code text_type} constructor -- the Unicode code point sequence type every
  * other text-shaped atom composes with. Pure constraint values, no parsing/validation behavior --
- * {@code tson-compiler}'s {@code TextParser} holds one of these and does the actual reading/writing.
+ * {@code TextTypeConstructor} builds the atom that reads one.
  *
  * <p><b>{@code pattern} is the regex's own source text ({@link String}), not a compiled {@link
  * java.util.regex.Pattern}</b> -- kept a pure, hashable/equatable value the same as every other
  * field here, and consistent with the kernel's own modeling: {@code regex_type} composes with
  * {@code text_type} (§5.8), i.e. a {@code regex} value IS-A piece of text, so the natural
- * representation of a pattern constraint is text too, not a pre-compiled host object. {@code
- * TextParser}/{@code UriParser} compile it at validation time instead of storing the compiled
- * form.
+ * representation of a pattern constraint is text too, not a pre-compiled host object. The atom
+ * compiles it instead of storing the compiled form.
  *
  * <p><b>{@code members} is the sparse case</b>, as numeric.tn's {@code integer_type.members} is for integers: the strings
  * admitted, written out. Every member must satisfy the other facets on the same body, {@code pattern}

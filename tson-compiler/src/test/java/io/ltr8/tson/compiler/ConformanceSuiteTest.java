@@ -17,7 +17,7 @@ import io.ltr8.tson.compiler.base.BaseTypeResolver;
 import io.ltr8.tson.compiler.base.BaseValue;
 import io.ltr8.number.NumberForm;
 import io.ltr8.tson.schema.atom.AtomParseException;
-import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.suite.SuiteProcessor;
 import io.ltr8.tson.suite.Vectors;
@@ -600,16 +600,26 @@ class ConformanceSuiteTest {
                 () -> new AssertionError("vocabulary vector .tn must carry a type-ref"));
         TokenValue token = assertInstanceOf(TokenValue.class, root.coreValue(),
                 "vocabulary vector .tn must be a type-ref'd token");
-        AtomType<?> atomType = SuiteProcessor.VOCABULARY.forName(typeRef)
+        RuntimeAtom<?, ?> atom = SuiteProcessor.VOCABULARY.instance(typeRef)
                 .orElseThrow(() -> new AssertionError("unrecognized type-ref in vocabulary vector: " + typeRef));
 
         assertEquals(fieldText(sidecar, "type-ref"), typeRef,
                 "the sidecar's type-ref must name the atom the subject's own type-ref does");
         switch (outcomeOf(sidecar)) {
             case "valid" -> assertEquals(fieldText((RecordValue) fieldCore(outcomePayload(sidecar), "value"), "text"),
-                    atomType.boundTo(String.class).orElseThrow().read(token.text()), "vocabulary value");
-            case "error" -> assertThrows(errorClassFor(sidecar), () -> atomType.read(token.text()));
+                    readAsString(atom, token.text()), "vocabulary value");
+            case "error" -> assertThrows(errorClassFor(sidecar), () -> atom.read(token.text()));
             default -> fail("unknown vocabulary-layer outcome: " + outcomeOf(sidecar));
+        }
+    }
+
+    private static String readAsString(RuntimeAtom<?, ?> atom, String text) {
+        try {
+            return (String) atom.bindReaderTo(String.class).invokeExact((CharSequence) text, 0, text.length());
+        } catch (RuntimeException | Error unchecked) {
+            throw unchecked;
+        } catch (Throwable checked) {
+            throw new AssertionError(checked);
         }
     }
 

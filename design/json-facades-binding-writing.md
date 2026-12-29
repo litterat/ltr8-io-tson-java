@@ -159,21 +159,14 @@ constructed: each checkpoints `ctx.reported()` before its contents and returns `
 constructor is handed nulls for components that never arrived — and an array is checked before allocation, since
 storing a failed element's `null` into a primitive array throws out of `put`.
 
-### Atoms: the target picks the parser
+### Atoms: the target picks the atom
 
-`JsonAtoms.bind` dispatches on the **target** and guards on the leaf kind, never the other way round. That is §4.1 read
-literally — every position in this encoding is typed and base type resolution has no role (§4.1) — and it is
-the only order that expresses §5.4, where one approximate family admits a JSON number *and* a JSON string (`".inf"`,
-`"-.inf"`, `".nan"`, [TSON-DATA] §7.6's productions) through one parser. Which families are approximate is this
-encoding's question, so it is answered by the four Java types `float`/`double` and their boxes rather than by asking
-an `AtomType` about JSON kinds.
-
-The vocabulary's host-class indices supply both halves: `forNumberContent` for §5.3's exact tier and §5.4's
-approximate one, `forStringContent` for §5.6's string-content families. The two indices are disjoint so that `"123"`
-cannot become a `BigInteger` because a field is declared one. The number index maps a Java type to the family of that
-width (`int` → `int32`, `BigDecimal` → `number`, every primitive beside its box); `TsonNumeric`'s Javadoc states the
-mapping and why it is an interpretation. **The text encoding does not consult it and must not**: [TSON-DATA] §4
-classifies an untyped token first there, and the target is a narrowing question afterwards (`AtomBinder`).
+`JsonAtoms.bind` takes the atom the target class reads as (`AtomVocabulary.atomReading`, bound once per class by
+`SchemalessAtomReads`, which the text encoding's bind holds too), then checks the leaf's kind against that atom's
+carriage (`AtomCarriage.admits`). The kind is a check on the atom chosen, never a way to choose one: §4.1 read
+literally, and the only order that expresses §5.4, where an approximate atom admits a JSON number *and* a JSON string.
+`"123"` does not become a `BigInteger` because a field is declared one: `integer`'s carriage admits no string.
+`boolean` (a JSON boolean only), `String`, `Object` and `char` are answered by kind before any atom is asked.
 
 **Numbers convert exactly or error** (§3.1, "error, never round silently"), and routing to the family is what gives
 each refusal its own reason. `1.5` at an `int` is not an integer *form* (§5.3's contract rejection, as the token `1.5`
@@ -235,12 +228,10 @@ equality of **text**, not merely of value. Only whitespace is not preserved, whi
 array or a leaf, and nothing inspects a value to guess. An `int`'s width and a tuple's tuple-ness live in the class, so
 a document written here is self-describing only to a reader holding one.
 
-**One lookup answers both "is this a vocabulary atom" and "how is it spelled".** `AtomVocabulary.writes()` is keyed by
-the wire class, and every entry — a `UUID`, a `LocalDate`, a `byte[]` — encodes as a JSON string, the table holding
-exactly the vocabulary's host types that are not numbers or booleans. What falls through is what §5.3 and §5.4 spell
-as JSON's own kinds; a `BigDecimal` writes its own digits. Dispatching on `instanceof Number` instead would put a
-`long` and a `BigInteger` down one branch and write neither by its family. A map key's member name goes through the
-same lookup, after its bridge.
+**JSON's own kinds are written as themselves; every other value is its atom's.** A boolean, a number, a string or a
+character is written as JSON spells it (a `BigDecimal` its own digits); any other value through the atom
+`AtomVocabulary.atomWriting` names for its class (`AtomWrites`, shared with the text encoding), as a JSON string unless
+the atom is number-carried. A map key's member name goes through the same write, after its bridge.
 
 **A `Namespace` writes as the map it holds**, its `entries` through their own descriptor: the schema position typing it
 names the constructor, as at a TSON slot (`design/writers-and-document-header.md`).

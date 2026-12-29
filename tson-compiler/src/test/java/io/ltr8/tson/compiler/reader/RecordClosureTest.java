@@ -10,6 +10,7 @@ import io.ltr8.tson.compiler.TsonSchemaCompiler;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.EnumBody;
+import io.ltr8.tson.numeric.schema.IntegerSize;
 import io.ltr8.tson.numeric.schema.IntegerType;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
@@ -142,16 +143,16 @@ class RecordClosureTest {
     @Test
     void closureReachesObjectBindingModeToo() {
         Map<String, Top> entries = new LinkedHashMap<>();
-        entries.put("integer", atom(IntegerType.UNCONSTRAINED));
+        entries.put("int64", atom(new IntegerType(new IntegerSize(64, true))));
         entries.put("text", atom(TextType.UNCONSTRAINED));
         entries.put("unicode.text_member_set", ArrayBody.of(TypeRef.of("text")));
         entries.put("normalization", new EnumBody(
                 List.of("NONE", "NFC", "NFKC", "NFKC_CASEFOLD")));
         entries.put("unicode.text_type", RecordBody.of(RecordBody.fieldMap(
                 KernelChainFields.chainField(entries),
-                Map.entry("min_length", RecordField.optionalVoidable(TypeRef.of("integer"))),
-                Map.entry("max_length", RecordField.optionalVoidable(TypeRef.of("integer"))),
-                Map.entry("length", RecordField.optionalVoidable(TypeRef.of("integer"))),
+                Map.entry("min_length", RecordField.optionalVoidable(TypeRef.of("int64"))),
+                Map.entry("max_length", RecordField.optionalVoidable(TypeRef.of("int64"))),
+                Map.entry("length", RecordField.optionalVoidable(TypeRef.of("int64"))),
                 Map.entry("pattern", RecordField.optionalVoidable(TypeRef.of("text"))),
                 Map.entry("members", RecordField.optionalVoidable(TypeRef.of("unicode.text_member_set"))),
                 Map.entry("normalization", RecordField.defaulted(TypeRef.of("normalization"),

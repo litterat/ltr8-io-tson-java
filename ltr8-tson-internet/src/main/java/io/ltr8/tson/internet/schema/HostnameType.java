@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * net.tn's {@code net.hostname_type} constructor: a domain name in either label form, judged by IDNA2008. Pure
- * constraint value -- {@code HostnameParser} holds one and does the reading, through
+ * constraint value -- {@code HostnameTypeConstructor}'s atom does the reading, through
  * {@code io.ltr8.internet.HostName}.
  *
  * <p>{@code allow_idn} is the one facet: false admits only names with no internationalized label, in either

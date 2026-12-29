@@ -3,6 +3,7 @@ package io.ltr8.tson;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.BindMismatchException;
+import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
@@ -24,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * {@code meta.count} at the front door: a schema importing the kernel alone writes and refines it, every count facet
- * is one, it has one spelling, and a host class binds it to any integral target.
+ * is one, it has one spelling, and a host class binds it to an integral target its range fits.
  */
 class MetaCountTest {
 
@@ -46,6 +47,16 @@ class MetaCountTest {
             !!import:"https://tson.io/2027/41/m/meta.tn"
             !schema {
               t => { n: meta.count }
+            }
+            """;
+
+    /** {@code t}'s field a count whose {@code max} fits every integral class. */
+    private static final String FEW_BOUND = """
+            !!id:"https://example.test/count.tn"
+            !!import:"https://tson.io/2027/41/m/meta.tn"
+            !schema {
+              few => !meta.count ^ { max: 10 }
+              t   => { n: few }
             }
             """;
 
@@ -73,9 +84,9 @@ class MetaCountTest {
     void aSchemaImportingTheKernelAloneRefinesACount() {
         TsonSchema schema = tson().resolve(SCHEMA);
 
-        CountType few = (CountType) schema.entries().get("few");
+        CountType few = (CountType) schema.value("few");
         assertEquals(new CountType(Optional.empty(), Optional.of(10L)), few.withChain(TypeChain.EMPTY));
-        assertEquals(List.of("meta.count"), TypeChain.supertypesOf(schema.entries().get("positive")));
+        assertEquals(List.of("meta.count"), TypeChain.supertypesOf(schema.value("positive")));
     }
 
     @Test
@@ -140,26 +151,49 @@ class MetaCountTest {
     public record AsText(String n) {
     }
 
-    /** A count is a {@code long}; the other integral targets bind too, each exact or refused. */
+    /** A count is a {@code long}, and binds its widening {@link BigInteger}. */
     @Test
-    void aCountBindsTheIntegralTargets() {
+    void aCountBindsALongAndABigInteger() {
         assertEquals(new AsLong(Long.MAX_VALUE), tson(BOUND, AsLong.class).objectReader()
                 .read(doc("!t { n: 9223372036854775807 }"), AsLong.class));
-        assertEquals(new AsInt(7), tson(BOUND, AsInt.class).objectReader().read(doc("!t { n: 7 }"), AsInt.class));
-        assertEquals(new AsInteger(7), tson(BOUND, AsInteger.class).objectReader()
-                .read(doc("!t { n: 7 }"), AsInteger.class));
         assertEquals(new AsBigInteger(BigInteger.valueOf(7)), tson(BOUND, AsBigInteger.class).objectReader()
                 .read(doc("!t { n: 7 }"), AsBigInteger.class));
     }
 
-    /** A count is no measurement and no text: neither target is one a count produces, refused where it is wired. */
+    /** A class narrower than the count's range is refused where it is wired, naming the two fixes. */
     @Test
-    void aFloatingOrTextTargetIsRefusedAtCompile() {
-        for (Class<?> target : List.of(AsDouble.class, AsText.class)) {
+    void aNarrowerClassThanAnUnboundedCountIsRefusedAtCompile() {
+        for (Class<?> narrower : List.of(AsInt.class, AsInteger.class)) {
             BindMismatchException thrown = assertThrows(BindMismatchException.class,
-                    () -> tson(BOUND, target).bindRegistry().get(ID), target.getName());
-            assertTrue(thrown.getMessage().contains("cannot produce"), thrown.getMessage());
+                    () -> tson(BOUND, narrower).bindRegistry().get(ID));
+            assertTrue(thrown.getMessage().contains("reads as long, which " + narrower.getRecordComponents()[0]
+                    .getType().getTypeName() + " cannot hold"), thrown.getMessage());
+            assertTrue(thrown.getMessage().contains("declare a type whose range fits"), thrown.getMessage());
         }
+    }
+
+    /** A count whose {@code max} fits an {@code int} binds one. */
+    @Test
+    void aCountWhoseMaxFitsAnIntBindsOne() {
+        assertEquals(new AsInt(7), tson(FEW_BOUND, AsInt.class).objectReader().read(doc("!t { n: 7 }"), AsInt.class));
+        assertEquals(new AsInteger(7), tson(FEW_BOUND, AsInteger.class).objectReader()
+                .read(doc("!t { n: 7 }"), AsInteger.class));
+    }
+
+    /** A count is no measurement: a floating target is refused where it is wired. */
+    @Test
+    void aFloatingTargetIsRefusedAtCompile() {
+        BindMismatchException thrown = assertThrows(BindMismatchException.class,
+                () -> tson(BOUND, AsDouble.class).bindRegistry().get(ID));
+        assertTrue(thrown.getMessage().contains("cannot produce"), thrown.getMessage());
+    }
+
+    /** A text target holds the count as the document wrote it, once judged. */
+    @Test
+    void aTextTargetHoldsTheCountAsWritten() {
+        assertEquals(new AsText("42"), tson(BOUND, AsText.class).objectReader().read(doc("!t { n: 42 }"), AsText.class));
+        assertThrows(ReadException.class,
+                () -> tson(BOUND, AsText.class).objectReader().read(doc("!t { n: -1 }"), AsText.class));
     }
 
     @Test

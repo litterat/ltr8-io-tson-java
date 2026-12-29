@@ -17,8 +17,8 @@ only; history lives in git.
   sibling names reads to.
 - There is one no-value node, `TsonVoid`; `null` is a `TsonAtom` holding the string `null`, and a `void`
   position admits `_` and nothing else.
-- `as(Class)`/`asString`/… cast, `asInt`/`asLong`/`asDouble` convert — a test asserting which host type a
-  reader produced must use `as(Class)`.
+- `as(Class)`/`asString`/… cast, `asInt`/`asLong`/`asDouble`/`asBigInteger` convert — a test asserting which host
+  type a reader produced must use `as(Class)`.
 - `TsonDocument` is `(id, imports, root)`; `TsonObjectDocument<T>` is a distinct type carrying `rootType`.
 - No node carries a `Node` suffix, and the model is read-side only: no builders, no transforms.
 
@@ -101,11 +101,12 @@ annotation-aware, every node carrying its own `typeRef()` and `annotations()`.
   there too. Conceding would make absence's spelling depend on the position's type, a rule an author
   computes rather than remembers.
 - **Two families of value accessor, and the split is the point.** `as(Class)`/`asString`/`asNumber`/
-  `asBigInteger`/`asBigDecimal` only ever **cast** (`isInstance`), so they answer "what host type did the
-  read produce?" — an `int32` field holding an `Integer` gives empty from `asBigInteger()`. `asInt`/
-  `asLong`/`asDouble` (`OptionalInt`/`OptionalLong`/`OptionalDouble`, so a hot path doesn't box)
-  **convert**, and answer "what number is this?" regardless of host type. Conversion is exact for the
-  integral pair — an integral fractional part converts (`123.0`, `234.56E2`), a real one doesn't, and
+  `asBigDecimal` only ever **cast** (`isInstance`), so they answer "what host type did the read produce?".
+  `asInt`/`asLong`/`asDouble` (`OptionalInt`/`OptionalLong`/`OptionalDouble`, so a hot path doesn't box) and
+  `asBigInteger` **convert**, and answer "what number is this?" regardless of host type — the stable way to read
+  a number, since a tree holds each atom's natural value (`Byte` for a range a byte holds) and that class is no
+  part of the contract. Conversion is exact for the
+  integral ones — an integral fractional part converts (`123.0`, `234.56E2`), a real one doesn't, and
   out-of-range yields empty rather than wrapping — while `asDouble` accepts nearest-double rounding
   (demanding exactness would reject `0.1`) but rejects a magnitude that can't be finite, so nothing ever
   reads back as `Infinity`. Text is never parsed: `"42"` is a string per §4.4. A test asserting *which*

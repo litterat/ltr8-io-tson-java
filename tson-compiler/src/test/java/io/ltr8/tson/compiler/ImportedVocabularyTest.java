@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.schema.Entry;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
@@ -144,14 +145,14 @@ class ImportedVocabularyTest {
     @Test
     void theVocabularyDeclaresANamespaceOfOperations() {
         TsonSchema vocabulary = core(consumerContext()).resolveLinked(META_HTTP);
-        Top operations = vocabulary.entries().get("operations");
+        Top operations = vocabulary.value("operations");
 
         assertInstanceOf(io.ltr8.tson.schema.meta.NamespaceBody.class, operations);
         assertEquals(List.of(), TypeChain.supertypesOf(operations), "construction grants no IS-A");
         assertFalse(vocabulary.isConstructor("operations", operations),
                 "a namespace type is a type: `!operations { ... }` builds a value of it");
-        assertInstanceOf(io.ltr8.tson.schema.meta.RecordBody.class, vocabulary.entries().get("operation"));
-        assertFalse(vocabulary.isConstructor("operation", vocabulary.entries().get("operation")),
+        assertInstanceOf(io.ltr8.tson.schema.meta.RecordBody.class, vocabulary.value("operation"));
+        assertFalse(vocabulary.isConstructor("operation", vocabulary.value("operation")),
                 "the record its values are is a type too");
     }
 
@@ -168,7 +169,7 @@ class ImportedVocabularyTest {
         assertTrue(thrown.getMessage().contains("the body is no value of the type 'meta.record_field'")
                 && thrown.getMessage().contains("unknown field 'name'"), thrown.getMessage());
         assertInstanceOf(ValueEntry.class, linked("component-value", "  good => !meta.record_field { type: text }")
-                .entries().get("good"));
+                .value("good"));
     }
 
     // ── Binding the record to the consumer's class ───────────────────────────────────────────────
@@ -204,8 +205,8 @@ class ImportedVocabularyTest {
     void anOperationValueIsRetrievedFromTheLinkedSchema() {
         TsonSchema schema = linked("retrieve", SEARCH);
 
-        Namespace<?> api = assertInstanceOf(Namespace.class, ((ValueEntry) schema.entries().get("api")).value());
-        assertEquals(Optional.of("operations"), schema.constructorOf("api"), "§8.2 records what built it");
+        Namespace<?> api = assertInstanceOf(Namespace.class, ((ValueEntry) schema.value("api")).value());
+        assertEquals(Optional.of("operations"), schema.entry("api").map(Entry::constructor), "§8.2 records what built it");
 
         Operation operation = assertInstanceOf(Operation.class, api.get("search"));
         assertEquals("/search", operation.path());
@@ -228,7 +229,7 @@ class ImportedVocabularyTest {
                   }""");
 
         Map<String, Operation> operations = new LinkedHashMap<>();
-        schema.entries().forEach((name, entry) -> {
+        schema.asSchemaValue().forEach((name, entry) -> {
             if (entry instanceof ValueEntry held && held.value() instanceof Namespace<?> namespace
                     && namespace.type().equals("operations")) {
                 namespace.entries().forEach((key, value) -> operations.put(name + "." + key, (Operation) value));
@@ -271,7 +272,7 @@ class ImportedVocabularyTest {
     void aValueThatNamesItsReferencesLinks() {
         Namespace<?> hooks = assertInstanceOf(Namespace.class, ((ValueEntry) linked("withrefs", """
                 hooks => !webhooks { hook => { path: "/hook"  delivers: [ search_request ] } }""")
-                .entries().get("hooks")).value());
+                .value("hooks")).value());
         assertNotNull(hooks.get("hook"));
     }
 
@@ -383,7 +384,7 @@ class ImportedVocabularyTest {
     /** §8.1's resolved output writes the entry as written: the constructor's tag, then the map of operations. */
     @Test
     void resolvedOutputCarriesTheOperations() {
-        Top entry = linked("write", SEARCH).entries().get("api");
+        Top entry = linked("write", SEARCH).value("api");
 
         String written = BundledLibraries.objectWriter(consumerContext()).toTson(entry).replaceAll("\\s+", " ");
 

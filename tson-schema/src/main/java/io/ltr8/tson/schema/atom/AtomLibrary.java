@@ -1,28 +1,27 @@
 package io.ltr8.tson.schema.atom;
 
 import io.ltr8.tson.schema.meta.Atom;
+import java.lang.invoke.MethodType;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
-import java.util.function.Predicate;
 
 /**
  * The atoms one schema document declares, for an {@link AtomVocabulary} to index.
  *
- * <p><b>Five kinds of statement, each made alone</b>, because a document declares them independently: its atom
- * families (the constructors it defines), its built-in names (instances, of its own families or another
- * document's: {@code net.tn}'s {@code iri} is an instance of its own {@code net.iri_type}), the
- * host classes it reads, the host classes it writes, and what a host class it reads compares as. {@link
- * Builder#atom} states a name, a read and a write at once for an atom whose name, host class and unconstrained parser
- * agree.
+ * <p><b>Each kind of statement is made alone</b>, because a document declares them independently: its type
+ * constructors and their instances ({@link #constructors()}), what a host class compares as, and the atom a host class
+ * defaults to.
  *
  * <p>A library states nothing twice and checks nothing itself: the vocabulary built from it refuses what two
  * statements, in one library or two, both claim.
  */
 public final class AtomLibrary {
 
-    /** Which content a host class is read from. Every class read is also answered at a position it types. */
+    /** Which content a token is carried as, for an encoding whose kinds are distinct ({@link AtomCarriage#admits}). */
     public enum Content {
         /** A string's content: [TSON-JSON] §5.6's string families. */
         STRING,
@@ -32,32 +31,73 @@ public final class AtomLibrary {
         TYPED
     }
 
-    record Named(String name, AtomType<?> parser) {
-    }
-
-    record Read(Class<?> host, Content content, AtomType<?> parser) {
-    }
-
-    record Write(Class<?> host, WrittenAtom entry) {
-    }
-
     record Identity(Class<?> host, Function<Object, ?> reduction) {
     }
 
+    /**
+     * {@code host} boxed, so a declaration of a primitive and one of its box are one key, and the atom it defaults to:
+     * a named one, or one with no {@code name}, which a writer writes untagged.
+     */
+    record Default(Class<?> host, String name, RuntimeAtom<?, ?> atom) {
+    }
+
+    /** A default as stated: against a name, or against a definition this library's constructors build. */
+    private record Stated(Class<?> host, String name, Atom definition) {
+    }
+
     private final String document;
-    private final List<AtomFamily<?>> families;
-    private final List<Named> names;
-    private final List<Read> reads;
-    private final List<Write> writes;
     private final List<Identity> identities;
+    private final AtomConstructors constructors;
+    private final List<Default> defaults;
 
     private AtomLibrary(Builder builder) {
         this.document = builder.document;
-        this.families = List.copyOf(builder.families);
-        this.names = List.copyOf(builder.names);
-        this.reads = List.copyOf(builder.reads);
-        this.writes = List.copyOf(builder.writes);
         this.identities = List.copyOf(builder.identities);
+        this.constructors = builder.constructors.build();
+        this.defaults = checked(document, builder.defaults, constructors);
+    }
+
+    /**
+     * Each declaration of a default resolved to its atom and checked against it: the atom reads or writes every class
+     * it covers -- a primitive and its box both, since a lookup of either finds it -- or the lookup would pass it over.
+     */
+    private static List<Default> checked(String document, List<Stated> defaults, AtomConstructors constructors) {
+        Set<Class<?>> declared = new HashSet<>();
+        List<Default> checked = new ArrayList<>();
+        for (Stated stated : defaults) {
+            String subject = stated.name() != null ? "'" + stated.name() + "'" : "an unnamed " + stated.definition();
+            RuntimeAtom<?, ?> atom = stated.name() != null ? constructors.instances().get(stated.name())
+                    : constructors.construct(stated.definition());
+            if (atom == null) {
+                throw new IllegalArgumentException(document + " declares " + subject + " the default for "
+                        + stated.host().getName() + ", and names no atom of that name: name one it registers with "
+                        + "instance(name, definition)");
+            }
+            for (Class<?> covered : pair(stated.host())) {
+                if (!atom.readTypes().contains(covered) && !atom.writeTypes().contains(covered)) {
+                    throw new IllegalArgumentException(document + " declares " + subject + " the default for "
+                            + stated.host().getName() + ", and that atom neither reads nor writes "
+                            + covered.getName());
+                }
+            }
+            if (!declared.add(stated.host())) {
+                throw new IllegalArgumentException(document + " declares a default for " + stated.host().getName()
+                        + " twice");
+            }
+            checked.add(new Default(stated.host(), stated.name(), atom));
+        }
+        return List.copyOf(checked);
+    }
+
+    /** {@code boxed} and the primitive it boxes, where it boxes one. */
+    private static List<Class<?>> pair(Class<?> boxed) {
+        Class<?> primitive = MethodType.methodType(boxed).unwrap().returnType();
+        return primitive == boxed ? List.of(boxed) : List.of(primitive, boxed);
+    }
+
+    /** {@code host}, boxed where it is a primitive. */
+    static Class<?> boxed(Class<?> host) {
+        return MethodType.methodType(host).wrap().returnType();
     }
 
     /** A library for the document {@code document} names, the name a duplicate is reported under. */
@@ -69,24 +109,16 @@ public final class AtomLibrary {
         return document;
     }
 
-    public List<AtomFamily<?>> families() {
-        return families;
-    }
-
-    List<Named> names() {
-        return names;
-    }
-
-    List<Read> reads() {
-        return reads;
-    }
-
-    List<Write> writes() {
-        return writes;
+    public AtomConstructors constructors() {
+        return constructors;
     }
 
     List<Identity> identities() {
         return identities;
+    }
+
+    List<Default> defaults() {
+        return defaults;
     }
 
     @Override
@@ -97,54 +129,12 @@ public final class AtomLibrary {
     public static final class Builder {
 
         private final String document;
-        private final List<AtomFamily<?>> families = new ArrayList<>();
-        private final List<Named> names = new ArrayList<>();
-        private final List<Read> reads = new ArrayList<>();
-        private final List<Write> writes = new ArrayList<>();
         private final List<Identity> identities = new ArrayList<>();
+        private final AtomConstructors.Builder constructors = AtomConstructors.builder();
+        private final List<Stated> defaults = new ArrayList<>();
 
         private Builder(String document) {
             this.document = document;
-        }
-
-        /**
-         * A family the document declares, whose resolved body is a {@code body}, read by the parser {@code parser}
-         * builds from it, carried as a string and class-stable whatever the body.
-         */
-        public <B extends Atom> Builder family(Class<B> body, Function<? super B, ? extends AtomType<?>> parser) {
-            return family(body, parser, AtomFamily.Form.STRING, resolved -> true);
-        }
-
-        /** {@link #family(Class, Function)} for a family carried as {@code form}, class-stable where it says. */
-        public <B extends Atom> Builder family(Class<B> body, Function<? super B, ? extends AtomType<?>> parser,
-                AtomFamily.Form form, Predicate<? super B> classStable) {
-            families.add(new AtomFamily<>(body, parser, form, classStable));
-            return this;
-        }
-
-        /** The built-in name {@code name}, read with the constraints the document fixes for it. */
-        public Builder name(String name, AtomType<?> parser) {
-            names.add(new Named(Objects.requireNonNull(name, "name"), Objects.requireNonNull(parser, "parser")));
-            return this;
-        }
-
-        /** Values of {@code host}, read by {@code parser} from {@code content}. */
-        public Builder reads(Class<?> host, Content content, AtomType<?> parser) {
-            reads.add(new Read(Objects.requireNonNull(host, "host"), Objects.requireNonNull(content, "content"),
-                    Objects.requireNonNull(parser, "parser")));
-            return this;
-        }
-
-        /** Values of {@code host}, written by {@code parser} under the type-ref {@code typeRef}. */
-        public Builder writes(Class<?> host, String typeRef, AtomType<?> parser) {
-            return writes(host, new WrittenAtom(Objects.requireNonNull(typeRef, "typeRef"),
-                    Objects.requireNonNull(parser, "parser")));
-        }
-
-        /** Values of {@code host}, written as {@code entry} says. */
-        public Builder writes(Class<?> host, WrittenAtom entry) {
-            writes.add(new Write(Objects.requireNonNull(host, "host"), Objects.requireNonNull(entry, "entry")));
-            return this;
         }
 
         /** A value of {@code host} compares as what {@code identity} reduces it to. */
@@ -155,9 +145,35 @@ public final class AtomLibrary {
             return this;
         }
 
-        /** {@link #name}, {@link #reads} and {@link #writes} for one atom, under one name and one parser. */
-        public Builder atom(String name, Class<?> host, Content content, AtomType<?> parser) {
-            return name(name, parser).reads(host, content, parser).writes(host, name, parser);
+        /**
+         * The named atom {@code atom} of this library is the one {@code host} is read and written as where no atom
+         * has it as its natural type ({@link AtomVocabulary#atomReading}), in each direction the atom offers. A
+         * primitive and its box are one host class: either covers both.
+         *
+         * <p>{@link #build()} refuses a name this library registers no atom under, an atom that neither reads nor
+         * writes the class, and a class declared twice; composing a vocabulary refuses two libraries declaring one.
+         */
+        public Builder defaultFor(Class<?> host, String atom) {
+            defaults.add(new Stated(boxed(Objects.requireNonNull(host, "host")), Objects.requireNonNull(atom, "atom"),
+                    null));
+            return this;
+        }
+
+        /**
+         * The atom this library's constructors build for {@code definition}, which has no name, is the one
+         * {@code host} is read and written as where no named atom has it as its natural type: a class whose values a
+         * reader takes only where the class types the position, so a tag would name nothing it could resolve, and
+         * a writer writes the text untagged. Refused at {@link #build()} as {@link #defaultFor(Class, String)} is,
+         * and where no constructor of the definition's class is held.
+         */
+        public Builder defaultFor(Class<?> host, Atom definition) {
+            defaults.add(new Stated(boxed(Objects.requireNonNull(host, "host")), null,
+                    Objects.requireNonNull(definition, "definition")));
+            return this;
+        }
+
+        public AtomConstructors.Builder constructors() {
+            return constructors;
         }
 
         public AtomLibrary build() {

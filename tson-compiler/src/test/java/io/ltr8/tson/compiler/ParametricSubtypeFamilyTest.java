@@ -63,7 +63,7 @@ class ParametricSubtypeFamilyTest {
      * record its application closes to (§8.2).
      */
     private static String target(TsonCompiledSchema compiled, String alias) {
-        return compiled.schema().entries().get(alias) instanceof io.ltr8.tson.schema.meta.Alias ref
+        return compiled.schema().value(alias) instanceof io.ltr8.tson.schema.meta.Alias ref
                 ? ref.target().name() : alias;
     }
 
@@ -82,13 +82,13 @@ class ParametricSubtypeFamilyTest {
         String base = target(compiled, "result_of");
 
         assertEquals(List.of(target(compiled, "err_of"), target(compiled, "ok_of")),
-                TypeChain.subtypesOf(compiled.schema().entries().get(base)),
-                () -> base + ": " + TypeChain.subtypesOf(compiled.schema().entries().get(base)));
+                TypeChain.subtypesOf(compiled.schema().value(base)),
+                () -> base + ": " + TypeChain.subtypesOf(compiled.schema().value(base)));
         // Neither is IS-A a parametric record (§5.10): each is IS-A the entry its applied parent denotes, and nothing else.
         assertEquals(List.of(base),
-                TypeChain.supertypesOf(compiled.schema().entries().get(target(compiled, "ok_of"))));
+                TypeChain.supertypesOf(compiled.schema().value(target(compiled, "ok_of"))));
         assertEquals(List.of(base),
-                TypeChain.supertypesOf(compiled.schema().entries().get(target(compiled, "err_of"))));
+                TypeChain.supertypesOf(compiled.schema().value(target(compiled, "err_of"))));
     }
 
     /**
@@ -106,11 +106,11 @@ class ParametricSubtypeFamilyTest {
                   ok_of     => ok<text>
                 """);
 
-        assertEquals(List.of(), TypeChain.supertypesOf(compiled.schema().entries().get("ok")),
+        assertEquals(List.of(), TypeChain.supertypesOf(compiled.schema().value("ok")),
                 "the parametric record is IS-A no head name");
-        assertEquals(List.of(), TypeChain.supertypesOf(compiled.schema().entries().get(target(compiled, "ok_of"))),
+        assertEquals(List.of(), TypeChain.supertypesOf(compiled.schema().value(target(compiled, "ok_of"))),
                 "nothing names result<text>, and no application is IS-A its head, so ok_of is IS-A nothing");
-        assertEquals(List.of(), TypeChain.subtypesOf(compiled.schema().entries().get("result")));
+        assertEquals(List.of(), TypeChain.subtypesOf(compiled.schema().value("result")));
     }
 
     /**
@@ -125,13 +125,13 @@ class ParametricSubtypeFamilyTest {
                   box      => <V> base & { item: V }
                   box_text => box<text>
                 """);
-        Top baseEntry = compiled.schema().entries().get("base");
+        Top baseEntry = compiled.schema().value("base");
 
         assertTrue(TypeChain.subtypesOf(baseEntry).contains(target(compiled, "box_text")),
                 () -> "the instantiation is indexed: " + TypeChain.subtypesOf(baseEntry));
         assertFalse(TypeChain.subtypesOf(baseEntry).contains("box"),
                 () -> "the parametric record is in no index: " + TypeChain.subtypesOf(baseEntry));
-        assertEquals(List.of(TypeRef.of("base")), TypeChain.parentsOf(compiled.schema().entries().get("box")),
+        assertEquals(List.of(TypeRef.of("base")), TypeChain.parentsOf(compiled.schema().value("box")),
                 "the parametric record keeps its parent as written, which closing completes");
     }
 
@@ -149,11 +149,11 @@ class ParametricSubtypeFamilyTest {
         String intBase = target(compiled, "result_int");
 
         assertFalse(textBase.equals(intBase), "two instantiations, two entries");
-        assertTrue(TypeChain.subtypesOf(compiled.schema().entries().get(intBase)).contains(target(compiled, "ok_int")));
-        assertFalse(TypeChain.subtypesOf(compiled.schema().entries().get(intBase)).contains(target(compiled, "ok_of")),
-                () -> intBase + ": " + TypeChain.subtypesOf(compiled.schema().entries().get(intBase)));
-        assertFalse(TypeChain.subtypesOf(compiled.schema().entries().get(textBase)).contains(target(compiled, "ok_int")),
-                () -> textBase + ": " + TypeChain.subtypesOf(compiled.schema().entries().get(textBase)));
+        assertTrue(TypeChain.subtypesOf(compiled.schema().value(intBase)).contains(target(compiled, "ok_int")));
+        assertFalse(TypeChain.subtypesOf(compiled.schema().value(intBase)).contains(target(compiled, "ok_of")),
+                () -> intBase + ": " + TypeChain.subtypesOf(compiled.schema().value(intBase)));
+        assertFalse(TypeChain.subtypesOf(compiled.schema().value(textBase)).contains(target(compiled, "ok_int")),
+                () -> textBase + ": " + TypeChain.subtypesOf(compiled.schema().value(textBase)));
     }
 
     /** Three levels deep, each hop derived as its own instantiation closes -- the chain is transitive. */
@@ -169,9 +169,9 @@ class ParametricSubtypeFamilyTest {
                 """);
 
         assertEquals(List.of(target(compiled, "ok_of"), target(compiled, "result_of")),
-                TypeChain.supertypesOf(compiled.schema().entries().get(target(compiled, "great_of"))),
+                TypeChain.supertypesOf(compiled.schema().value(target(compiled, "great_of"))),
                 "the direct parent, then the chain it already carried, complete");
-        assertTrue(TypeChain.subtypesOf(compiled.schema().entries().get(target(compiled, "result_of")))
+        assertTrue(TypeChain.subtypesOf(compiled.schema().value(target(compiled, "result_of")))
                 .contains(target(compiled, "great_of")), "and the base indexes the grandchild");
     }
 
@@ -187,7 +187,7 @@ class ParametricSubtypeFamilyTest {
                 """);
 
         assertEquals(List.of(target(compiled, "result_of"), "tagged"),
-                TypeChain.supertypesOf(compiled.schema().entries().get(target(compiled, "ok_of"))),
+                TypeChain.supertypesOf(compiled.schema().value(target(compiled, "ok_of"))),
                 "tagged arrives with the parametric record's own chain, beside the entry the applied parent denotes");
     }
 
@@ -206,12 +206,12 @@ class ParametricSubtypeFamilyTest {
                 """);
         String thin = target(compiled, "thin_of");
 
-        assertEquals(List.of("payload"), ((RecordBody) compiled.schema().entries().get(thin)).fields()
+        assertEquals(List.of("payload"), ((RecordBody) compiled.schema().value(thin)).fields()
                 .keySet().stream().toList(), "the subtraction really ran");
         // Not IS-A result<text>, and not IS-A thin either, no application being IS-A its head (§5.10).
-        assertEquals(List.of(), ((RecordBody) compiled.schema().entries().get(thin)).supertypes(),
+        assertEquals(List.of(), ((RecordBody) compiled.schema().value(thin)).supertypes(),
                 "contract: broken, and no application left in the chain to close into an edge");
-        assertEquals(List.of(), TypeChain.subtypesOf(compiled.schema().entries().get(target(compiled, "result_of"))));
+        assertEquals(List.of(), TypeChain.subtypesOf(compiled.schema().value(target(compiled, "result_of"))));
     }
 
     /** The parametric record itself is untouched: it has no instantiation of its parent to be IS-A. */
@@ -219,7 +219,7 @@ class ParametricSubtypeFamilyTest {
     void theParametricRecordNamesNoParentInItsOwnContractIndex() {
         TsonCompiledSchema compiled = compile(FAMILY);
 
-        Top ok = compiled.schema().entries().get("ok");
+        Top ok = compiled.schema().value("ok");
         assertEquals(List.of(), TypeChain.supertypesOf(ok),
                 () -> "result is a parametric record and nothing is IS-A one: " + TypeChain.supertypesOf(ok));
     }

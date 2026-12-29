@@ -129,7 +129,7 @@ public class ExternBindTest {
     void aSchemaDocumentsValueEntryBindsAForeignValueAtAnExternTypedField() {
         Tson tson = shipping();
         TsonSchema samples = tson.loader().resolveLinked(SAMPLES);
-        ValueEntry sample = assertInstanceOf(ValueEntry.class, samples.entries().get("sample"));
+        ValueEntry sample = assertInstanceOf(ValueEntry.class, samples.value("sample"));
         assertEquals(new Envelope("s", new OrderOne("x", new CardOne("n")),
                 new OrderTwo("r", List.of(), new CardTwo("p"))), sample.value());
     }

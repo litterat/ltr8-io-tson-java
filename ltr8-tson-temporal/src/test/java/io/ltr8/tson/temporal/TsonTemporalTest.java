@@ -3,8 +3,8 @@ package io.ltr8.tson.temporal;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -16,6 +16,7 @@ import java.time.Period;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class TsonTemporalTest {
@@ -38,11 +39,13 @@ class TsonTemporalTest {
                 "duration", "PT1H30M",
                 "period", "P1Y2M");
         HOSTS.forEach((name, host) -> {
-            AtomType<?> byName = ALONE.forName(name).orElseThrow(() -> new AssertionError(name + " has no atom"));
+            RuntimeAtom<?, ?> byName = ALONE.instance(name).orElseThrow(() -> new AssertionError(name + " has no atom"));
             Object value = byName.read(tokens.get(name));
             assertTrue(host.isInstance(value), name + " read to " + value.getClass());
-            AtomType<?> byHost = ALONE.forTypedPosition(host).orElseThrow(() -> new AssertionError(host + " has none"));
-            assertEquals(value, byHost.read(tokens.get(name)), name);
+            AtomVocabulary.HostAtom byHost = ALONE.atomReading(host)
+                    .orElseThrow(() -> new AssertionError(host + " has none"));
+            assertEquals(Optional.of(name), byHost.name());
+            assertEquals(value, byHost.atom().read(tokens.get(name)), name);
         });
     }
 

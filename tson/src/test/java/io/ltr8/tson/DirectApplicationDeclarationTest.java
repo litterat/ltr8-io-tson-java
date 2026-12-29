@@ -56,7 +56,7 @@ class DirectApplicationDeclarationTest {
                   bx  => box<text>
                 """);
 
-        Top bx = linked.entries().get("bx");
+        Top bx = linked.value("bx");
         RecordBody body = assertInstanceOf(RecordBody.class, bx,
                 "the declaration is the instantiation, its body the closed record, not a hop to one");
         assertEquals(List.of("item"), body.fields().keySet().stream().toList());
@@ -89,10 +89,10 @@ class DirectApplicationDeclarationTest {
 
         assertEquals(List.of(), named(linked, "box_"),
                 () -> "one entry for one declaration: " + linked.entries().keySet());
-        RecordBody holder = (RecordBody) linked.entries().get("holder");
+        RecordBody holder = (RecordBody) linked.value("holder");
         io.ltr8.tson.schema.meta.TypeInline f = assertInstanceOf(io.ltr8.tson.schema.meta.TypeInline.class,
                 holder.fields().get("f").type(), "the field holds the record in place, not the name 'bx'");
-        assertEquals(linked.entries().get("bx"), f.of(), "one shape");
+        assertEquals(linked.value("bx"), f.of(), "one shape");
     }
 
     /**
@@ -110,11 +110,11 @@ class DirectApplicationDeclarationTest {
                   by  => box<text>
                 """);
 
-        assertInstanceOf(RecordBody.class, linked.entries().get("bx"));
-        assertInstanceOf(RecordBody.class, linked.entries().get("by"));
+        assertInstanceOf(RecordBody.class, linked.value("bx"));
+        assertInstanceOf(RecordBody.class, linked.value("by"));
         assertEquals("box", linked.applicationOf("bx").orElseThrow().head().name());
         assertEquals("box", linked.applicationOf("by").orElseThrow().head().name());
-        assertEquals(java.util.List.of(), TypeChain.subtypesOf(linked.entries().get("box")),
+        assertEquals(java.util.List.of(), TypeChain.subtypesOf(linked.value("box")),
                 "a parametric record is in no index");
     }
 
@@ -138,7 +138,7 @@ class DirectApplicationDeclarationTest {
     void theFamilyBaseIndexesTheDeclaredMemberNames() {
         TsonSchema linked = resolve("dad6", FAMILY);
 
-        assertEquals(List.of("cats", "dogs"), TypeChain.subtypesOf(linked.entries().get("pet")),
+        assertEquals(List.of("cats", "dogs"), TypeChain.subtypesOf(linked.value("pet")),
                 "the members are the declarations");
     }
 

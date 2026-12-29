@@ -204,8 +204,6 @@ class TsonSchemaRegistryTest {
         assertSame(base, a.registry());
         assertSame(a.entries(), copy.entries());
         assertSame(a.imports(), copy.imports());
-        assertSame(a.facts(), copy.facts());
-        assertSame(a.entryOrigins(), copy.entryOrigins());
         assertSame(a.contentHash(), copy.contentHash());
         assertSame(config, fork.config());
     }

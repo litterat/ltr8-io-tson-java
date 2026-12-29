@@ -1,10 +1,7 @@
 package io.ltr8.tson.numeric;
 
-import static io.ltr8.tson.schema.atom.AtomLibrary.Content.NUMBER;
 
-import io.ltr8.number.Complex;
 import io.ltr8.number.Rational;
-import io.ltr8.tson.schema.atom.AtomFamily;
 import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.numeric.schema.ComplexType;
 import io.ltr8.tson.numeric.schema.DecimalType;
@@ -39,63 +36,59 @@ public final class TsonNumeric {
      * numeric.tn's published content-hash digest, the {@code ?sha256=} on its {@code !!id} ([TSON-SCHEMA] §10.2),
      * which the packaged text is checked against where it is loaded.
      */
-    public static final String SHA256 = "db3068f600f52ac2f169adbd3df86e4ca34fa8eae906eeb9b45222b57379a1be";
+    public static final String SHA256 = "45567ed6840af2ff8ac68b4c5346fceb498a40b28a0e0454667ba1591b3853ae";
 
     private static final int[] INTEGER_WIDTHS = {8, 16, 32, 64, 128, 256};
 
     /** numeric.tn's five families and their instances, over its packaged text. */
-    public static final TsonLibrary LIBRARY = library();
+    public static final TsonLibrary LIBRARY = builder().build();
 
     private TsonNumeric() {
     }
 
-    private static TsonLibrary library() {
+    /**
+     * A builder of {@link #LIBRARY}, each call a new one, for a caller to register its own reads and writes on before
+     * it builds.
+     */
+    public static TsonLibrary.Builder builder() {
         TsonLibrary.Builder library = TsonLibrary.of(ID, SHA256, TsonNumeric.class, "/numeric.tn")
-                .family(IntegerType.class, IntegerParser::new, AtomFamily.Form.NUMBER, body -> true)
+                .binds(IntegerType.class)
                 .binds(IntegerSize.class)
-                .family(DecimalType.class, DecimalParser::new, AtomFamily.Form.NUMBER, body -> true)
-                // A NaN or an infinity is a number token in TSON text and a string in JSON.
-                .family(FloatType.class, FloatParser::new, AtomFamily.Form.NUMBER_OR_STRING,
-                        body -> !body.allowNan() && !body.allowInfinity())
-                // A rational's typed forms straddle classes, as a complex's do, so neither has one.
-                .family(RationalType.class, RationalParser::new, AtomFamily.Form.STRING, body -> false)
-                // The body selects the parser without configuring it: ComplexParser does not model its component
-                // facet.
-                .family(ComplexType.class, body -> ComplexParser.UNCONSTRAINED, AtomFamily.Form.STRING, body -> false);
-
+                .binds(DecimalType.class)
+                .binds(FloatType.class)
+                .binds(RationalType.class)
+                .binds(ComplexType.class)
+                .constructor(ComplexTypeConstructor.builder())
+                .instance("complex", ComplexType.UNCONSTRAINED)
+                .constructor(IntegerTypeConstructor.builder())
+                .instance("integer", IntegerType.UNCONSTRAINED)
+                .constructor(DecimalTypeConstructor.builder())
+                .instance("number", DecimalType.UNCONSTRAINED)
+                .constructor(FloatTypeConstructor.builder())
+                .instance(FloatType.FLOAT32.typeName(), FloatType.FLOAT32)
+                .instance(FloatType.FLOAT64.typeName(), FloatType.FLOAT64)
+                .constructor(RationalTypeConstructor.builder())
+                .instance("rational", RationalType.UNCONSTRAINED);
         for (int bits : INTEGER_WIDTHS) {
-            library.name("int" + bits, signed(bits))
-                    .name("uint" + bits, new IntegerParser(new IntegerSize(bits, false)));
+            library.instance("int" + bits, new IntegerType(new IntegerSize(bits, true)))
+                    .instance("uint" + bits, new IntegerType(new IntegerSize(bits, false)));
         }
-        library.reads(BigInteger.class, NUMBER, IntegerParser.UNCONSTRAINED)
-                .reads(byte.class, NUMBER, signed(8)).reads(Byte.class, NUMBER, signed(8))
-                .reads(short.class, NUMBER, signed(16)).reads(Short.class, NUMBER, signed(16))
-                .reads(int.class, NUMBER, signed(32)).reads(Integer.class, NUMBER, signed(32))
-                .reads(long.class, NUMBER, signed(64)).reads(Long.class, NUMBER, signed(64));
+        // An unsigned width holds its values in the next signed width's class, and every width past 64 bits
+        // and integer itself in a BigInteger, so each of these classes is two atoms' natural type or more:
+        // the signed width of the class, and integer, admit every value the others do.
+        library.defaultFor(BigInteger.class, "integer")
+                .defaultFor(short.class, "int16")
+                .defaultFor(int.class, "int32")
+                .defaultFor(long.class, "int64");
 
         return library
-                .name(DecimalParser.TYPENAME, DecimalParser.UNCONSTRAINED)
-                .reads(BigDecimal.class, NUMBER, DecimalParser.UNCONSTRAINED)
                 // Scale is a spelling, not part of the value: [TSON-SCHEMA] §5.5 puts the value space outside the
                 // lexical one, so 1 and 1.0 are one `number` and 199.90 and 199.9 are one too. BigDecimal.equals
                 // separates them by scale, which would have a `= 1.0` field turn away a document writing 1,
                 // refusing a conforming document rather than admitting a malformed one. stripTrailingZeros
                 // normalises both directions, including 100 and 1E+2.
                 .identity(BigDecimal.class, BigDecimal::stripTrailingZeros)
-                .name(FloatParser.FLOAT32.typeName(), FloatParser.FLOAT32)
-                .reads(float.class, NUMBER, FloatParser.FLOAT32).reads(Float.class, NUMBER, FloatParser.FLOAT32)
-                .name(FloatParser.FLOAT64.typeName(), FloatParser.FLOAT64)
-                .reads(double.class, NUMBER, FloatParser.FLOAT64).reads(Double.class, NUMBER, FloatParser.FLOAT64)
-                // Written, never read from a host class: each binds structurally rather than as an atom.
-                .name(RationalParser.TYPENAME, RationalParser.UNCONSTRAINED)
-                .writes(Rational.class, RationalParser.TYPENAME, RationalParser.UNCONSTRAINED)
-                .name(ComplexParser.TYPENAME, ComplexParser.UNCONSTRAINED)
-                .writes(Complex.class, ComplexParser.TYPENAME, ComplexParser.UNCONSTRAINED)
-                .build();
-    }
-
-    /** {@code int<bits> => !integer ^ { size: { bits: <bits> signed: true } } }. */
-    private static IntegerParser signed(int bits) {
-        return new IntegerParser(new IntegerSize(bits, true));
+                // The rational atom holds a TsonRational, and reads and writes the library's Rational beside it.
+                .defaultFor(Rational.class, "rational");
     }
 }

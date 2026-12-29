@@ -4,7 +4,7 @@ import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.internet.Host;
 import io.ltr8.internet.HostName;
 import io.ltr8.tson.schema.atom.AtomParseException;
-import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.tson.schema.atom.AtomValidationException;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -18,7 +18,7 @@ class AtomsByNameTest {
     @ParameterizedTest
     @ValueSource(strings = {"int32", "int64", "uint32", "uint64"})
     void publishedFixedWidthIntegersAreRegistered(String name) {
-        assertTrue(BundledLibraries.VOCABULARY.forName(name).isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.instance(name).isPresent());
     }
 
     // The rest of §5.6's ladder, which numeric.tn defines from the same constructor.
@@ -28,70 +28,70 @@ class AtomsByNameTest {
             "uint8", "uint16", "uint32", "uint64", "uint128", "uint256",
     })
     void fullIntegerFamilyIsRegistered(String name) {
-        assertTrue(BundledLibraries.VOCABULARY.forName(name).isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.instance(name).isPresent());
     }
 
     /** A sign bound is a refinement written where it is wanted ({@code !integer ^ { min: 1 }}), not a name. */
     @ParameterizedTest
     @ValueSource(strings = {"positive_integer", "non_negative_integer", "negative_integer", "non_positive_integer"})
     void signBoundsAreNotBuiltInNames(String name) {
-        assertTrue(BundledLibraries.VOCABULARY.forName(name).isEmpty());
+        assertTrue(BundledLibraries.VOCABULARY.instance(name).isEmpty());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"number", "float32", "float64"})
     void decimalAndFloatAtomsAreRegistered(String name) {
-        assertTrue(BundledLibraries.VOCABULARY.forName(name).isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.instance(name).isPresent());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"rational", "complex"})
     void rationalAndComplexAtomsAreRegistered(String name) {
-        assertTrue(BundledLibraries.VOCABULARY.forName(name).isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.instance(name).isPresent());
     }
 
     @org.junit.jupiter.api.Test
     void uuidAtomIsRegistered() {
-        assertTrue(BundledLibraries.VOCABULARY.forName("uuid").isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.instance("uuid").isPresent());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"bytes"})
     void binaryAtomsAreRegistered(String name) {
-        assertTrue(BundledLibraries.VOCABULARY.forName(name).isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.instance(name).isPresent());
     }
 
     @org.junit.jupiter.api.Test
     void uriAtomIsRegistered() {
-        assertTrue(BundledLibraries.VOCABULARY.forName("uri").isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.instance("uri").isPresent());
     }
 
     @org.junit.jupiter.api.Test
     void ipv4AtomIsRegistered() {
-        assertTrue(BundledLibraries.VOCABULARY.forName("ipv4").isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.instance("ipv4").isPresent());
     }
 
     @org.junit.jupiter.api.Test
     void ipv6AtomIsRegistered() {
-        assertTrue(BundledLibraries.VOCABULARY.forName("ipv6").isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.instance("ipv6").isPresent());
     }
 
     @org.junit.jupiter.api.Test
     void cidr4AtomIsRegistered() {
-        assertTrue(BundledLibraries.VOCABULARY.forName("cidr4").isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.instance("cidr4").isPresent());
     }
 
     @org.junit.jupiter.api.Test
     void cidr6AtomIsRegistered() {
-        assertTrue(BundledLibraries.VOCABULARY.forName("cidr6").isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.instance("cidr6").isPresent());
     }
 
     /** net.tn's two host types are schemaless annotations too ([TSON-DATA] §5.5), each its library's type. */
     @org.junit.jupiter.api.Test
     void hostnameAndHostAreRegistered() {
-        assertTrue(BundledLibraries.VOCABULARY.forName("hostname").isPresent());
-        assertTrue(BundledLibraries.VOCABULARY.forName("host").isPresent());
-        assertTrue(BundledLibraries.VOCABULARY.forName("media_type").isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.instance("hostname").isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.instance("host").isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.instance("media_type").isPresent());
     }
 
     /**
@@ -101,12 +101,12 @@ class AtomsByNameTest {
     @ParameterizedTest
     @ValueSource(strings = {"not_a_type", "binary"})
     void namesTheVocabularyDoesNotAnswerToAreNotRegistered(String name) {
-        assertFalse(BundledLibraries.VOCABULARY.forName(name).isPresent());
+        assertFalse(BundledLibraries.VOCABULARY.instance(name).isPresent());
     }
 
     @org.junit.jupiter.api.Test
     void macAtomIsRegistered() {
-        assertTrue(BundledLibraries.VOCABULARY.forName("mac").isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.instance("mac").isPresent());
     }
 
     /**
@@ -115,7 +115,7 @@ class AtomsByNameTest {
      */
     @org.junit.jupiter.api.Test
     void emailAtomIsRegistered() {
-        assertTrue(BundledLibraries.VOCABULARY.forName("email").isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.instance("email").isPresent());
     }
 
     /**
@@ -126,13 +126,13 @@ class AtomsByNameTest {
      */
     @org.junit.jupiter.api.Test
     void textIsRegistered() {
-        assertTrue(BundledLibraries.VOCABULARY.forName("text").isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.instance("text").isPresent());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"hello", "42", "0xFF", "true", "null", "", "  spaced  ", "a\nb"})
     void textAcceptsEveryTokenAndYieldsItsTextUnchanged(String content) {
-        AtomType<?> text = BundledLibraries.VOCABULARY.forName("text").orElseThrow();
+        RuntimeAtom<?, ?> text = BundledLibraries.VOCABULARY.instance("text").orElseThrow();
 
         assertEquals(content, text.read(content));
     }
@@ -140,7 +140,7 @@ class AtomsByNameTest {
     /** Form is not meaning (§2.4): the same content quoted or not is the same string. */
     @org.junit.jupiter.api.Test
     void textReadsAQuotedNumericAsTheString() {
-        AtomType<?> text = BundledLibraries.VOCABULARY.forName("text").orElseThrow();
+        RuntimeAtom<?, ?> text = BundledLibraries.VOCABULARY.instance("text").orElseThrow();
 
         assertEquals("42", text.read("42"));
         assertEquals("42", text.read("42"));
@@ -149,15 +149,14 @@ class AtomsByNameTest {
     @org.junit.jupiter.api.Test
     void annotationNamesAreCaseSensitive() {
         // §5.1: "Annotation names are case-sensitive. Only the exact names listed below are recognised."
-        assertTrue(BundledLibraries.VOCABULARY.forName("int32").isPresent());
-        assertFalse(BundledLibraries.VOCABULARY.forName("Int32").isPresent());
-        assertFalse(BundledLibraries.VOCABULARY.forName("INT32").isPresent());
+        assertTrue(BundledLibraries.VOCABULARY.instance("int32").isPresent());
+        assertFalse(BundledLibraries.VOCABULARY.instance("Int32").isPresent());
+        assertFalse(BundledLibraries.VOCABULARY.instance("INT32").isPresent());
     }
 
     @org.junit.jupiter.api.Test
     void registeredEntryActuallyValidatesLikeItsPublishedContract() {
-        @SuppressWarnings("unchecked")
-        AtomType<Number> int8 = (AtomType<Number>) BundledLibraries.VOCABULARY.forName("int8").orElseThrow();
+        RuntimeAtom<?, ?> int8 = BundledLibraries.VOCABULARY.instance("int8").orElseThrow();
         assertEquals((byte) 127, int8.read("127"));
         org.junit.jupiter.api.Assertions.assertThrows(AtomValidationException.class,
                 () -> int8.read("128"));
@@ -204,15 +203,14 @@ class AtomsByNameTest {
 
     @org.junit.jupiter.api.Test
     void hostReadsANameOrAnAddress() {
-        @SuppressWarnings("unchecked")
-        AtomType<Host> host = (AtomType<Host>) BundledLibraries.VOCABULARY.forName("host").orElseThrow();
-        assertEquals("localhost", host.read("localhost").text());
-        assertEquals("::1", host.read("[::1]").text());
+        RuntimeAtom<?, ?> host = BundledLibraries.VOCABULARY.instance("host").orElseThrow();
+        assertEquals("localhost", ((Host) host.read("localhost")).text());
+        assertEquals("::1", ((Host) host.read("[::1]")).text());
         org.junit.jupiter.api.Assertions.assertThrows(AtomParseException.class, () -> host.read("fe80::1%eth0"));
     }
 
-    @SuppressWarnings("unchecked")
-    private static AtomType<HostName> hostname() {
-        return (AtomType<HostName>) BundledLibraries.VOCABULARY.forName("hostname").orElseThrow();
+    @SuppressWarnings("unchecked") // hostname's natural type is HostName
+    private static RuntimeAtom<?, HostName> hostname() {
+        return (RuntimeAtom<?, HostName>) BundledLibraries.VOCABULARY.instance("hostname").orElseThrow();
     }
 }

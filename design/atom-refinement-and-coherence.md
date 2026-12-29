@@ -23,8 +23,10 @@ refinement narrows (`Atom.constraintsCheck`) and that a body's own facets admit 
   again for the bodies materialisation produces, a declaration closing an application among them.
 - A bound, step or member of a bundled constructor is typed by its family's instance in the same document
   (`temporal.duration_type.min` is a `duration`, `net.ipv4_type.within` a `[cidr4]`), so it is read by that instance's
-  reader and binds the family's host type; a float's bounds are `number`, validated before rounding. A refinement of a
-  refinement reads its bound as the base instance, and widening is the tightening check's to refuse, not the read's.
+  reader and binds the family's host type; a float's bounds are `number`, each rounded once onto the format's grid,
+  so a bound the grid cannot hold, or bounds leaving no value of it once rounded, are `FloatType`'s incoherence. A
+  refinement of a refinement reads its bound as the base instance, and widening is the tightening check's to refuse,
+  not the read's.
 - A network family's `within`/`excluding` pair is judged for emptiness by the family's own `coherenceCheck`
   (`NetworkCoherence.checkAdmitsAValue`, `ltr8-tson-internet`'s), never by the linker or the resolver; its prefix
   bounds fold in.
@@ -66,7 +68,7 @@ refinement narrows (`Atom.constraintsCheck`) and that a body's own facets admit 
   other (`CountType.constraintsCheck`), and `min` above `max` admits nothing (`CountType.coherenceCheck`).
 - A width's range is never materialised. `IntegerSize.admits` judges a value by bit length (signed `n` bits: below `n`;
   unsigned: non-negative and at most `n`), `within` compares two widths by their bits and signedness, and both
-  `IntegerType`'s checks and `IntegerParser`'s read go through them, so any `bits` a schema states loads and reads
+  `IntegerType`'s checks and the integer atom's read go through them, so any `bits` a schema states loads and reads
   exactly (`IntegerWidthTest`).
 
 Related: `design/schema-resolution.md` (the resolution phase and its exception boundary),
@@ -149,10 +151,10 @@ Related: `design/schema-resolution.md` (the resolution phase and its exception b
     first, so it is the one family where a single stated bound can be incoherent on its own — the opposite of
     `constraintsCheck`, which deliberately does *not* fold the refinement side (there, intersecting first
     would make every widening compare vacuously equal).
-  - **`multiple_of: 0` is the one case where the check buys soundness rather than a diagnosis.** `IntegerParser`
-    and `DecimalParser` validate with `value.remainder(m)`, which throws on a zero divisor — so without the
-    check a valid *data* document read against such a type would fail on the library's own fault code, an
-    author error reported against the wrong document. `RationalParser` guards its own divisor. A `size.bits` of
+  - **`multiple_of: 0` is the one case where the check buys soundness rather than a diagnosis.** A zero step
+    reaches the integer, decimal and rational atoms' formats as a divisor — so without the check a valid *data*
+    document read against such a type would fail on the library's own fault code, an author error reported against
+    the wrong document. A `size.bits` of
     zero or below is refused on the same footing: a width of no bits admits no value.
   - **`unicode.text_type.members` answers to every facet beside it, in one place.** `TextType.coherenceCheck` judges
     every member against the length facets and against the `pattern` — one rule ("every member satisfies the

@@ -6,6 +6,7 @@ import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.compiler.TsonCompiledVocabulary;
 import io.ltr8.tson.compiler.TsonCompiledSchema;
 import io.ltr8.tson.compiler.TsonObjectReader;
+import io.ltr8.tson.schema.Entry;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.tree.TsonValue;
@@ -71,13 +72,13 @@ class TsonTest {
 
         TsonCompiledSchema compiled = tson.treeRegistry().compile(linked);
 
-        // int32 has a real bit-width (size: {bits: 32 signed: true}), so IntegerParser narrows to Integer;
-        // atom reading is shared verbatim across read modes, so the tree leaf holds that same typed value.
+        // int32's atom has the natural type Integer, and the tree leaf holds the atom's natural value.
         TsonValue myInt = (TsonValue) compiled.get("my_int").read(TestDocuments.document("42"));
         assertEquals(Optional.of(42), myInt.as(Integer.class)); // as(Class) asserts the host type; asInt() would take either
 
-        // my_percentage never sets size, so IntegerParser falls back to BigInteger.
+        // my_percentage sets no size, and its range 0 to 100 is one a byte holds, so its atom's natural type is Byte.
         TsonValue myPercentage = (TsonValue) compiled.get("my_percentage").read(TestDocuments.document("50"));
+        assertEquals(Optional.of((byte) 50), myPercentage.as(Byte.class));
         assertEquals(BigInteger.valueOf(50), myPercentage.asBigInteger().orElseThrow());
     }
 
@@ -93,8 +94,8 @@ class TsonTest {
         TsonSchema linked = BundledTson.of().resolve(TINY_DOCUMENT);
 
         // Declared on lines 5 and 6 of TINY_DOCUMENT (1-based, counting the three header lines and `{`).
-        assertEquals(5, linked.positionOf("my_int").orElseThrow().line());
-        assertEquals(6, linked.positionOf("my_percentage").orElseThrow().line());
+        assertEquals(5, linked.entry("my_int").flatMap(Entry::position).orElseThrow().line());
+        assertEquals(6, linked.entry("my_percentage").flatMap(Entry::position).orElseThrow().line());
     }
 
     /** An imported entry keeps its *own* schema's position, not one relative to the importer. */
@@ -103,7 +104,7 @@ class TsonTest {
         TsonSchema linked = BundledTson.of().resolve(TINY_DOCUMENT);
 
         // int32 comes from numeric.tn, which declares it far below this three-line document could reach.
-        int int32Line = linked.positionOf("int32").orElseThrow().line();
+        int int32Line = linked.entry("int32").flatMap(Entry::position).orElseThrow().line();
         assertTrue(int32Line > 10, "expected numeric.tn's own line for int32, got " + int32Line);
     }
 

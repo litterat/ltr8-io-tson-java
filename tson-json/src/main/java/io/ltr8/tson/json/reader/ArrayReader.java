@@ -1,5 +1,6 @@
 package io.ltr8.tson.json.reader;
 
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.unicode.identifier.ConfusableScope;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonTypeReader;
@@ -35,11 +36,16 @@ final class ArrayReader implements JsonTypeReader<Object> {
 
     private final ArrayPlan plan;
     private final JsonTypeReader<?> element;
+
+    /** The element's atom, which its values compare by, or null ({@link AtomReader#atomAt}). */
+    private final RuntimeAtom<?, ?> elementAtom;
+
     private final ArrayBuilder builder;
 
     ArrayReader(ArrayPlan plan, JsonTypeReader<?> element, ArrayBuilder builder) {
         this.plan = plan;
         this.element = element;
+        this.elementAtom = AtomReader.atomAt(element);
         this.builder = builder;
     }
 
@@ -88,7 +94,7 @@ final class ArrayReader implements JsonTypeReader<Object> {
                 continue;
             }
             if (seen != null) {
-                Object identity = ValueIdentity.of(plan.atoms(), value);
+                Object identity = ValueIdentity.of(elementAtom, plan.atoms(), value);
                 if (value instanceof ValueIdentity.Identified identified) {
                     value = identified.value();
                 }

@@ -99,7 +99,7 @@ class BoundMovesBetweenGroupOptionsTest {
         String schema = schema(family, source, refinement);
         assertEquals(List.of(), schemaErrors(schema), schema);
         Tson tson = tson(schema);
-        Top body = tson.resolve(schema).entries().get("t");
+        Top body = tson.resolve(schema).value("t");
         assertTrue(facet(body, kept).isPresent(), () -> kept + " is gone from " + body);
         assertFalse(facet(body, dropped).isPresent(), () -> dropped + " survives in " + body);
         reads.forEach((value, admitted) ->

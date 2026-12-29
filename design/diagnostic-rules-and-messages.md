@@ -92,8 +92,8 @@ for both put a resolver error in the validation category, which is not something
 for: the two messages are equally "the atom said no", and the code is the only thing carrying which rule
 fired.
 
-**`AtomRefusal` is where that mapping lives, and it is the one place.** `AtomType`'s own signature is
-untouched — it is shared with two schemaless binders that have no read context, and with the JSON stack,
+**`AtomRefusal` is where that mapping lives, and it is the one place.** An atom's read carries no context — it is
+shared with two schemaless binders that have no read context, and with the JSON stack,
 none of which can be handed a `Diagnostic`. What `AtomRefusal` carries is the four non-locational components
 (code, message, `expected`, `actual`); the reader adds the location, since only it has one. It lives in
 `tson-schema`'s `schema.atom` rather than on `Diagnostic` for the reason the rest of the classifying half sits with each

@@ -1,5 +1,6 @@
 package io.ltr8.tson;
 
+import io.ltr8.tson.schema.Entry;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.ProcessorConfig;
 import io.ltr8.tson.base.source.SchemaAccess;
@@ -101,7 +102,7 @@ class NamespaceTypeTest {
 
         assertEquals(Optional.of(NamespaceBody.of(TypeRef.of("header_name"), TypeRef.of("text"), false)),
                 meta.namespace("headers"));
-        assertEquals(Optional.of("meta.namespace"), meta.constructorOf("headers"));
+        assertEquals(Optional.of("meta.namespace"), meta.entry("headers").map(Entry::constructor));
         assertEquals(Optional.empty(), meta.namespace("header_name"));
     }
 
@@ -172,7 +173,7 @@ class NamespaceTypeTest {
         TsonSchema meta = tson("").bindRegistry().core().resolveLinked(META);
 
         assertEquals(Optional.empty(), meta.namespace("meta.field_map"));
-        MapBody fields = assertInstanceOf(MapBody.class, meta.entries().get("meta.field_map"));
+        MapBody fields = assertInstanceOf(MapBody.class, meta.value("meta.field_map"));
         assertEquals(TypeRef.of("text"), fields.keyType());
         assertEquals(TypeRef.of("meta.record_field"), fields.valueType());
         assertTrue(fields.ordered());

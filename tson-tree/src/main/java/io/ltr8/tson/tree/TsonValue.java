@@ -129,7 +129,6 @@ public sealed interface TsonValue
     default Optional<String> asString()         { return as(String.class); }
     default Optional<Boolean> asBoolean()       { return as(Boolean.class); }
     default Optional<Number> asNumber()         { return as(Number.class); }
-    default Optional<BigInteger> asBigInteger() { return as(BigInteger.class); }
     default Optional<BigDecimal> asBigDecimal() { return as(BigDecimal.class); }
 
     // --- numeric conveniences (converting, unlike the as* above, which only cast) ---
@@ -137,13 +136,15 @@ public sealed interface TsonValue
     /**
      * This node's value as an {@code int} if it is a number that fits exactly, else empty.
      *
+     * <p><b>The converting accessors are the stable way to read a number.</b> Which class holds a number is its
+     * atom's natural type ({@code Byte} for a range a byte holds, {@code BigInteger} for an unbounded integer) and
+     * is no part of this contract; {@code asInt}, {@code asLong}, {@code asDouble} and {@link #asBigInteger()}
+     * answer alike whichever it is.
+     *
      * <p><b>Exact, so nothing is silently lost.</b> A fractional part that <em>is</em> integral converts
      * ({@code 123.0} and {@code 234.56E2} both give an {@code int}); a real one ({@code 345.6}) does not.
      * A magnitude outside {@code int} range fails rather than saturating or wrapping. Text is never parsed:
      * {@code "42"} is a string per §4.4, and {@link #asString()} is what reads it.
-     *
-     * <p>These convert where {@link #asBigInteger()}/{@link #asBigDecimal()} only cast — an {@code int32}
-     * field whose host value is an {@code Integer} answers {@code asInt()} but not {@code asBigInteger()}.
      */
     default OptionalInt asInt() {
         Optional<BigDecimal> decimal = asExactDecimal();
@@ -167,6 +168,26 @@ public sealed interface TsonValue
             return OptionalLong.of(decimal.get().longValueExact());
         } catch (ArithmeticException notExact) {
             return OptionalLong.empty();
+        }
+    }
+
+    /**
+     * This node's value as a {@code BigInteger} if it is a number with no fractional part, else empty. See {@link
+     * #asInt()}.
+     */
+    default Optional<BigInteger> asBigInteger() {
+        Optional<Number> number = asNumber();
+        if (number.isPresent() && number.get() instanceof BigInteger integer) {
+            return Optional.of(integer);
+        }
+        Optional<BigDecimal> decimal = number.flatMap(TsonValue::toDecimal);
+        if (decimal.isEmpty()) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(decimal.get().toBigIntegerExact());
+        } catch (ArithmeticException notExact) {
+            return Optional.empty();
         }
     }
 

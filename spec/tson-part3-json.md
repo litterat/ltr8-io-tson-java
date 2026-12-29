@@ -325,12 +325,12 @@ The resolver's discrimination classes ([TSON-SCHEMA] §5.4) exist so that every 
 | Discrimination class | JSON value kind(s) |
 |---|---|
 | `boolean` | true / false |
-| `number` | number — **and string, for the approximate atoms' special values (§5.4)** |
+| `number` | number — **and string, for the approximate atoms' special values and hex-floats (§5.4)** |
 | `string` | string |
 | `brace` | object — **and array, for maps in pairs form (§6.4)** |
 | `bracket` | array |
 
-The two bolded leaks are exactly the two kinds [TSON-SCHEMA] §5.4 gives no discrimination class — an approximate atom still admitting the special values, and a map whose key type forces the pairs form — so the mapping is one-to-one for every type that has a class, and the JSON value kind *is* the discrimination class, which is what makes tag-free disjoint choices decodable from the wire alone (§8.2). §8.3 records why the two kinds are classless.
+The two bolded leaks are exactly the two kinds [TSON-SCHEMA] §5.4 gives no discrimination class — an approximate atom, and a map whose key type forces the pairs form — so the mapping is one-to-one for every type that has a class, and the JSON value kind *is* the discrimination class, which is what makes tag-free disjoint choices decodable from the wire alone (§8.2). §8.3 records why the two kinds are classless.
 
 
 ### 4.3 What the Encoding Does Not Carry
@@ -354,7 +354,7 @@ The families:
 | Type(s) | JSON form (encode) | Notes |
 |---|---|---|
 | `boolean` | true / false | §5.2 |
-| enums | string; JSON booleans for `boolean`'s two members | §5.2 |
+| enums | each member in its token's form: a string, a JSON boolean for `true`/`false`, a number for a number-class member; read from any of the three | §5.2 |
 | `integer` and the fixed-width/bounded family | number, no fraction or exponent | §5.3 |
 | `meta.count` (every count facet) | number: decimal digits, no sign, fraction or exponent | §5.3 |
 | `number` (exact tier) | number | digits and scale preserved by this encoding, §5.3 |
@@ -409,9 +409,9 @@ Precision is the profile rule of §3.1: arbitrary, preserved, and error-over-rou
 `float32` and `float64` values divide into the finite grid and the special values, and the JSON forms follow the divide:
 
 - **Finite values** (signed zeros and subnormals included) encode as JSON numbers. `-0.0` is a valid JSON number and MUST round-trip with its sign, per the family's value set ([TSON-DATA] §5.6). Decode accepts any JSON number and rounds it onto the format's grid — roundTiesToEven, loss of precision expected, per the family's contract; integer-form numbers are accepted, as the text atoms accept integer tokens.
-- **Special values** — the two infinities and NaN — have no JSON number spelling and encode as JSON **strings** holding the special-value production of [TSON-DATA] §7.6: `".inf"`, `"-.inf"`, `".nan"`. Decode at an approximate position hands string content to the family's parser, which accepts exactly the special-value forms (and, as in text, the hex-float production); any other string content is a resolver error. The TSON spellings are used rather than an IEEE-flavored `"NaN"`/`"Infinity"` so that the two encodings share one grammar and one parser for the same content — no third spelling of infinity enters the series.
+- **Special values** — the two infinities and NaN — have no JSON number spelling and encode as JSON **strings** holding the special-value production of [TSON-DATA] §7.6: `".inf"`, `"-.inf"`, `".nan"`. Decode at an approximate position hands string content to the family's parser, as a quoted token's text: the special-value forms, the hex-float production and, as in text, a decimal spelling; any other string content is a resolver error. The TSON spellings are used rather than an IEEE-flavored `"NaN"`/`"Infinity"` so that the two encodings share one grammar and one parser for the same content — no third spelling of infinity enters the series.
 
-The string-form specials are the first of the two class leaks (§4.2): a type whose `allow_nan` or `allow_infinity` is true has values in JSON's string kind, which is why [TSON-SCHEMA] §5.4 gives such an instance no discrimination class, in every encoding. A schema that narrows `allow_nan` and `allow_infinity` to false confines the family to JSON numbers and restores its class — which gives API authors a concrete, checkable reason to narrow.
+The string forms are the first of the two class leaks (§4.2): an approximate atom is read from JSON's string kind whatever its facets — a narrowing of `allow_nan` and `allow_infinity` to false still reads a hex-float from a string — so no instance has a discrimination class, in every encoding, and a choice listing one carries its tag.
 
 
 ### 5.5 Rational and Complex
@@ -567,10 +567,10 @@ This section is informative.
 
 A type is **class-stable** when every JSON encoding of every one of its values is of its own discrimination class's value kind — when the §4.2 mapping does not leak for it. [TSON-SCHEMA] §5.4 gives no discrimination class to the two kinds of type whose values would leak on this wire:
 
-1. **Approximate atoms with special values enabled.** A `numeric.float_type` instance with `allow_nan` or `allow_infinity` true has values (`.nan`, the infinities) that encode as JSON strings (§5.4) — number-class values in string clothing. Narrowing both facets to `false` restores the instance's class.
+1. **Approximate atoms.** A `numeric.float_type` instance is read from JSON strings (§5.4) — number-class values in string clothing — whatever its facets.
 2. **Maps in pairs form.** A map whose key type forces the pairs form (§6.4) encodes as a JSON array — a brace-class value in bracket clothing.
 
-Neither is special to JSON in kind: an encoding without a number spelling for the specials, or without a delimiter pair for compound-keyed maps, meets the same two, as `rational` and `complex` straddle classes in every encoding. So `disjoint` is false for any choice that lists one, in every encoding, and a choice's untagged values are one set wherever it is read. Every type that has a class is therefore class-stable here: booleans, the exact numeric families, every string-content family (§5.6), identifier families among them, enums (§5.2), records, object-form maps, arrays, sets, and tuples. Types with no discrimination class (`rational`, `complex`, the two kinds above, nested choices, `declared`) never reach the untagged route: a choice containing one is not disjoint.
+Neither is special to JSON in kind: an encoding without a number spelling for the specials, or without a delimiter pair for compound-keyed maps, meets the same two. So `disjoint` is false for any choice that lists one, in every encoding, and a choice's untagged values are one set wherever it is read. Every type that has a class is therefore class-stable here: booleans, the exact numeric families, `rational` and `complex` (strings, §5.5, and string-class), every string-content family (§5.6), identifier families among them, enums (§5.2), records, object-form maps, arrays, sets, and tuples. Types with no discrimination class (the two kinds above, nested choices, `declared`) never reach the untagged route: a choice containing one is not disjoint.
 
 The predicate's verdict is a fact of the schema, and an implementation SHOULD read it per choice at schema load, in the manner of [TSON-SCHEMA] §5.11's compiled group lookup — the wire decision is then a table hit, not a per-value derivation.
 

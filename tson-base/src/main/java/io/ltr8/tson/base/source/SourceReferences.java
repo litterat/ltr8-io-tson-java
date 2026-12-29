@@ -1,6 +1,7 @@
 package io.ltr8.tson.base.source;
 
 import io.ltr8.internet.Host;
+import io.ltr8.internet.HostFormat;
 import io.ltr8.internet.HostName;
 import io.ltr8.internet.HostSyntaxException;
 import io.ltr8.tson.base.LimitExceededException;
@@ -82,7 +83,7 @@ final class SourceReferences {
 
     private static Host parseHost(String host) {
         try {
-            return Host.parse(host);
+            return HostFormat.STANDARD.readHost(host);
         } catch (HostSyntaxException e) {
             throw new IllegalArgumentException("'" + host + "' is not a host: it "
                     + HostDiagnostics.detail(host, 0, host.length(), e.reason(), e.index()), e);

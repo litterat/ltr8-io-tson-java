@@ -1,7 +1,6 @@
 /**
- * numeric.tn's library: the document and the parsers that read its atoms ({@link io.ltr8.tson.numeric.TsonNumeric}),
- * and in a package of their own the constraint records its constructors bind to. The parsers are package-private: a
- * caller reaches one through the library's atoms.
+ * numeric.tn's library: the document and the type constructors of its atoms ({@link
+ * io.ltr8.tson.numeric.TsonNumeric}), and in a package of their own the constraint records those constructors bind to.
  */
 module io.ltr8.tson.numeric {
     exports io.ltr8.tson.numeric;

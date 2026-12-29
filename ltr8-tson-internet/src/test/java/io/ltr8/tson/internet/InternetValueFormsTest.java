@@ -8,10 +8,10 @@ import io.ltr8.internet.CidrInet4Network;
 import io.ltr8.internet.CidrInet6Network;
 import io.ltr8.internet.Iri;
 import io.ltr8.tson.schema.atom.AtomParseException;
-import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.util.HexFormat;
@@ -42,13 +42,13 @@ class InternetValueFormsTest {
                 accepts("cidr6", "2001:db8:8000::/33", CidrInet6Network.parse("2001:db8:8000::/33")),
                 accepts("cidr6", "2001:0db8:0000:0000:0000:0000:0000:0000/32", CidrInet6Network.parse("2001:db8::/32")),
                 accepts("host", "192.0.2.1", "192.0.2.1"),
-                accepts("host", "[2001:DB8::1]", "2001:db8::1"),
-                accepts("host", "0:0:0:0:0:0:0:1", "::1"),
                 accepts("host", "localhost", "localhost"),
-                accepts("hostname", "xn--bcher-kva.example", "b\u00FCcher.example"),
-                accepts("hostname", "XN--BCHER-KVA.Example", "b\u00FCcher.example"),
+                accepts("host", "[2001:DB8::1]", "[2001:DB8::1]"),
+                accepts("host", "0:0:0:0:0:0:0:1", "0:0:0:0:0:0:0:1"),
+                accepts("hostname", "xn--bcher-kva.example", "xn--bcher-kva.example"),
+                accepts("hostname", "XN--BCHER-KVA.Example", "XN--BCHER-KVA.Example"),
+                accepts("hostname", "Api.Example.COM", "Api.Example.COM"),
                 accepts("hostname", "3com.example", "3com.example"),
-                accepts("hostname", "Api.Example.COM", "api.example.com"),
                 accepts("hostname", "example.com", "example.com"),
                 accepts("hostname", "localhost", "localhost"),
                 accepts("hostname", "\u0E15\u0E31\u0E27\u0E2D\u0E22\u0E48\u0E32\u0E07.\u0E44\u0E17\u0E22",
@@ -114,8 +114,8 @@ class InternetValueFormsTest {
 
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("accepted")
-    void readsTheValue(String name, String token, Object value) {
-        AtomType<?> atom = atom(name);
+    void readsTheValue(String name, String token, Object value) throws Throwable {
+        RuntimeAtom<?, ?> atom = atom(name);
         switch (name) {
             // An IPv4-mapped address held as an InetAddress collapses to an Inet4Address, so the octets are the oracle.
             case "ipv6" ->
@@ -123,7 +123,7 @@ class InternetValueFormsTest {
             // A URI or IRI is its text as written, which java.net.URI cannot hold for every reference RFC 3986 admits.
             case "uri", "uri_reference", "iri", "iri_reference" ->
                     assertEquals(value, ((Iri) read(atom, Iri.class, token)).text());
-            // A name or an address is one value however it was spelled, and a String target receives its canonical text.
+            // A String target receives the text as written, once judged.
             case "host", "hostname" -> assertEquals(value, read(atom, String.class, token));
             default -> assertEquals(value, read(atom, value.getClass(), token));
         }
@@ -143,11 +143,11 @@ class InternetValueFormsTest {
         return Arguments.of(name, token, refusal);
     }
 
-    private static AtomType<?> atom(String name) {
-        return ALONE.forName(name).orElseThrow(() -> new AssertionError("the library names no atom '" + name + "'"));
+    private static RuntimeAtom<?, ?> atom(String name) {
+        return ALONE.instance(name).orElseThrow(() -> new AssertionError("the library names no atom '" + name + "'"));
     }
 
-    private static Object read(AtomType<?> atom, Class<?> target, String token) {
-        return atom.boundTo(target).orElseThrow().read(token);
+    private static Object read(RuntimeAtom<?, ?> atom, Class<?> target, String token) throws Throwable {
+        return TextReads.bind(atom, target).invoke((CharSequence) token);
     }
 }

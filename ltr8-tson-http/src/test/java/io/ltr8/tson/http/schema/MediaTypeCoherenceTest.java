@@ -1,6 +1,7 @@
 package io.ltr8.tson.http.schema;
 
 import io.ltr8.http.MediaType;
+import io.ltr8.http.MediaTypeFormat;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -12,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * {@link MediaTypeType#coherenceCheck}: each entry of {@code types} is an RFC 6838 {@code restricted-name}, each of
  * {@code suffixes} one holding no {@code +}, and neither list is empty -- the rules
- * {@link io.ltr8.http.MediaTypeParser.Builder#build} holds, so that a coherent body always builds its reader's parser.
+ * {@link io.ltr8.http.MediaTypeFormat.Builder#build} holds, so that a coherent body always builds its reader's parser.
  */
 class MediaTypeCoherenceTest {
 
@@ -89,9 +90,9 @@ class MediaTypeCoherenceTest {
                 "-json", ".json", "_json", "*", "a/b", "a b", "jéson", "x".repeat(126), LONGEST,
                 "x".repeat(128));
         assertAll(names.stream().flatMap(name -> java.util.stream.Stream.of(
-                () -> assertEquals(refused(() -> MediaType.parser().types(name).build()), types(name).size(),
+                () -> assertEquals(refused(() -> MediaTypeFormat.builder().types(name).build()), types(name).size(),
                         "types " + name),
-                () -> assertEquals(refused(() -> MediaType.parser().suffixes(name).build()), suffixes(name).size(),
+                () -> assertEquals(refused(() -> MediaTypeFormat.builder().suffixes(name).build()), suffixes(name).size(),
                         "suffixes " + name))));
     }
 

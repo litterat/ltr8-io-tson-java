@@ -1,11 +1,13 @@
 package io.ltr8.tson.internet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.ltr8.tson.internet.schema.HostType;
-import io.ltr8.tson.schema.atom.AtomFamily;
+import io.ltr8.tson.schema.atom.AtomCarriage;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.unicode.identifier.Normalization;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -19,8 +21,8 @@ class TsonInternetTest {
      */
     @Test
     void aHostIsOneStringClassType() {
-        AtomFamily<?> hosts = ALONE.family(HostType.class).orElseThrow();
-        assertEquals(AtomFamily.Form.STRING, hosts.form());
-        assertTrue(hosts.classStableFor(HostType.UNCONSTRAINED));
+        RuntimeAtom<?, ?> hosts = CompiledAtoms.construct(ALONE, HostType.UNCONSTRAINED, Normalization.NONE)
+                .orElseThrow();
+        assertEquals(AtomCarriage.STRING, hosts.carriage());
     }
 }

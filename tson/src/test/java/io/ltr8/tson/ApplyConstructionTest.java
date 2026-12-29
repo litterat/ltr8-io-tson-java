@@ -58,7 +58,7 @@ class ApplyConstructionTest {
     private static Map<String, Top> entries(String declarations) {
         Map<String, Top> entries = new LinkedHashMap<>();
         var resolved = BundledTson.of().resolve(schema(declarations));
-        resolved.entries().keySet().forEach(name -> entries.put(name, resolved.entries().get(name)));
+        resolved.entries().keySet().forEach(name -> entries.put(name, resolved.value(name)));
         return entries;
     }
 
