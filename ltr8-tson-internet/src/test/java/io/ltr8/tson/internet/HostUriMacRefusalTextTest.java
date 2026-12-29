@@ -33,6 +33,7 @@ class HostUriMacRefusalTextTest {
     private static final RuntimeAtom<?, ?> IRI = ATOMS.instance("iri");
     private static final RuntimeAtom<?, ?> IRI_REFERENCE = ATOMS.instance("iri_reference");
     private static final RuntimeAtom<?, ?> MAC = ATOMS.instance("mac");
+    private static final RuntimeAtom<?, ?> EUI64 = ATOMS.instance("eui64");
 
     private static final String LONG_LABEL = "a".repeat(64);
     private static final String LONG_NAME = ("a".repeat(63) + ".").repeat(3) + "a".repeat(62);
@@ -321,7 +322,11 @@ class HostUriMacRefusalTextTest {
             refusal(MAC, "00-1B:63-84:45-E6", AtomParseException.class,
                     "\"00-1B:63-84:45-E6\" is not a valid MAC address -- expected RFC 9542's EUI-48 form, six hex octets "
                     + "separated consistently by ':' or by '-' (\u00A75.5)",
-                    "an EUI-48 MAC address"));
+                    "an EUI-48 MAC address"),
+            refusal(EUI64, "00-1B-63-84-45-E6", AtomParseException.class,
+                    "\"00-1B-63-84-45-E6\" is not a valid MAC address -- expected RFC 9542's EUI-64 form, eight hex "
+                    + "octets separated consistently by ':' or by '-' (\u00A75.5)",
+                    "an EUI-64 MAC address"));
     @Test
     void eachFormatRefusal() {
         assertAll(FORMAT.stream().map(refusal -> () -> refuses(refusal.kind(), refusal.message(), refusal.expected(),

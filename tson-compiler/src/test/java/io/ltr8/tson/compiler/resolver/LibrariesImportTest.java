@@ -79,7 +79,7 @@ class LibrariesImportTest {
         TsonSchemaRegistry schemaRegistry = loadMetaKernelMetaAndLibraries().schemaRegistry();
         TsonSchema net = schemaRegistry.get(TsonInternet.ID).orElseThrow();
 
-        Set<String> network = Set.of("email", "ipv4", "ipv6", "cidr4", "cidr6", "mac", "hostname", "host",
+        Set<String> network = Set.of("email", "ipv4", "ipv6", "cidr4", "cidr6", "mac", "eui64", "hostname", "host",
                 "host_port", "uri_reference", "uri", "iri_reference", "iri", "uri_template");
         String own = SchemaReference.parse(TsonInternet.ID).identity();
         TsonSchema linkedNet = schemaRegistry.get(TsonInternet.ID).orElseThrow();

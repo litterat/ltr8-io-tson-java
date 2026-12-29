@@ -27,6 +27,8 @@ class MacTypeConstructorTest {
 
     private static final MacAtom UNCONSTRAINED = (MacAtom) ATOMS.instance("mac");
 
+    private static final MacAtom EUI_64 = (MacAtom) ATOMS.instance("eui64");
+
     private static void assertSameRefusal(AtomTypeException expected, AtomTypeException actual) {
         assertSame(expected.getClass(), actual.getClass());
         assertEquals(expected.getMessage(), actual.getMessage());
@@ -39,6 +41,7 @@ class MacTypeConstructorTest {
         assertSame(MacType.UNCONSTRAINED, UNCONSTRAINED.definition());
         assertSame(MacType.class, MacTypeConstructor.builder().build().definitionClass());
         assertEquals(MacType.UNCONSTRAINED, ATOMS.construct(MacType.UNCONSTRAINED).definition());
+        assertSame(MacType.EUI_64, EUI_64.definition());
     }
 
     @Test
@@ -90,11 +93,35 @@ class MacTypeConstructorTest {
     }
 
     @Test
-    void twoSpellingsOfOneAddressAreTwoValues() {
+    void twoSpellingsOfOneAddressAreOneValue() {
         MacAtom mac = UNCONSTRAINED;
-        assertEquals(mac.identity(mac.read("AA-BB-CC-DD-EE-FF")), mac.identity("AA-BB-CC-DD-EE-FF"));
-        assertNotEquals(mac.identity(mac.read("AA-BB-CC-DD-EE-FF")), mac.identity(mac.read("aa-bb-cc-dd-ee-ff")));
-        assertNotEquals(mac.identity(mac.read("AA-BB-CC-DD-EE-FF")), mac.identity(mac.read("AA:BB:CC:DD:EE:FF")));
+        Object one = mac.identity(mac.read("AA-BB-CC-DD-EE-FF"));
+        for (String text : List.of("aa-bb-cc-dd-ee-ff", "AA:BB:CC:DD:EE:FF", "aa:BB:cc:DD:ee:FF")) {
+            assertEquals(one, mac.identity(mac.read(text)), text);
+            assertEquals(one.hashCode(), mac.identity(mac.read(text)).hashCode(), text);
+        }
+        assertNotEquals(one, mac.identity(mac.read("AA-BB-CC-DD-EE-FE")));
+    }
+
+    @Test
+    void anEui48AndAnEui64AreNeverOneValue() {
+        MacAtom eui64 = EUI_64;
+        assertNotEquals(UNCONSTRAINED.identity("00-00-5E-00-53-01"), eui64.identity("00-00-00-00-5E-00-53-01"));
+        assertNotEquals(UNCONSTRAINED.identity("00-00-5E-00-53-01"), eui64.identity("00-00-5E-FF-FE-00-53-01"));
+        assertEquals(eui64.identity("00-00-5e-ff-fe-00-53-01"), eui64.identity("00:00:5E:FF:FE:00:53:01"));
+    }
+
+    @Test
+    void eui64ReadsAndWritesItsTextAsWritten() {
+        for (String text : List.of("00-1B-63-FF-FE-84-45-E6", "00:1b:63:ff:fe:84:45:e6")) {
+            assertEquals(text, EUI_64.read(text));
+            StringBuilder sink = new StringBuilder();
+            EUI_64.write(sink, text);
+            assertEquals(text, sink.toString());
+        }
+        assertThrows(AtomParseException.class, () -> EUI_64.read("00-1B-63-84-45-E6"));
+        assertThrows(AtomParseException.class, () -> EUI_64.write(new StringBuilder(), "00-1B-63-84-45-E6"));
+        assertThrows(AtomParseException.class, () -> UNCONSTRAINED.read("00-1B-63-FF-FE-84-45-E6"));
     }
 
     @Test
@@ -103,6 +130,7 @@ class MacTypeConstructorTest {
         assertEquals(Set.of(String.class), mac.readTypes());
         assertEquals(Set.of(String.class), mac.writeTypes());
         assertThrows(AtomBindException.class, () -> TextReads.bind(mac, long.class));
+        assertThrows(AtomBindException.class, () -> TextReads.bind(mac, byte[].class));
         assertThrows(AtomBindException.class, () -> mac.bindWriterTo(byte[].class));
         String refusal = assertThrows(AtomBindException.class, () -> TextReads.bind(mac, Long.class)).getMessage();
         assertTrue(refusal.contains("java.lang.String"), refusal);

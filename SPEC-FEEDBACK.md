@@ -43,7 +43,7 @@ number under the group it belongs to.
 | `numeric.tn` | #36, #43 |
 | `binary.tn` | #42 |
 | `temporal.tn` | #8, #10, #11 |
-| `net.tn` | #9, #12, #15, #45 |
+| `net.tn` | #9, #12, #15, #45, #46 |
 | `uuid.tn` | #4, #5, #6, #44 |
 | `http.tn` | #7 |
 | `policy.tn` | #28 |
@@ -1679,6 +1679,23 @@ through `ltr8-internet`'s formats, which its released version does not yet hold.
 
 **Suggested resolution.** `net.tn`'s document states the two types; Part 1's table of net.tn's forms, where it stays,
 gains their rows.
+
+### 46. [TSON-DATA] §5.5: what a MAC address's value is goes unsaid, and an EUI-64 has no type
+
+**The problem.** [TSON-DATA] §5.5 gives `mac` its text form, EUI-48 with `:` or `-` between octets in either case, and
+does not say what its value is. Every other net type's value is the thing its text names, so two spellings of one host
+or one address are one value; a `mac` read as its text made `AA-BB-CC-DD-EE-FF` and `aa:bb:cc:dd:ee:ff` two elements
+of a set and two keys of a map. RFC 9542's eight-octet EUI-64 has no type at all.
+
+**What is running.** Ruled by the owner: a MAC address's value is its octets, and identity is judged on them. Two
+spellings of one address are one value, for `unique_items` and for a map's keys; a text is never respelled, so a
+position bound to a string holds the address as written. `net.mac_type` gains `width`, `EUI_48` by default or
+`EUI_64`, and `net.tn` declares `eui64 => !net.mac_type { width: EUI_64 }`. `width` picks the type and is no
+narrowing, as a UUID's `form` and a `bytes` type's `encoding` are. An EUI-48 and an EUI-64 are never one value,
+whatever mapping takes one to the other.
+
+**Suggested resolution.** `net.tn`'s document states the value and the two widths; Part 1's table of net.tn's forms,
+where it stays, says `mac`'s value is its octets and gains `eui64`'s row.
 
 ## `uuid.tn`
 

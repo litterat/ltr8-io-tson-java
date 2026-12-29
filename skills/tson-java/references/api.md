@@ -1058,7 +1058,7 @@ public final class HostNameConstraintException { Constraint constraint(); HostNa
 public final class IriConstraintException { Constraint constraint(); Iri iri(); }
 public final class IriConversionException { URI javaUri(); Iri.Grammar grammar(); IriSyntaxException getCause(); }
 
-public final class MacAddress {                      // functions, not a value; mac reads to the text as written
+public final class MacAddress {                      // functions, not a value; mac and eui64 compare by octets
     public static byte[] parseEui48(CharSequence text);    // six octets, or MacAddressSyntaxException
     public static Optional<byte[]> tryParseEui48(CharSequence text);  public static boolean isEui48(CharSequence text);
     public static byte[] parseEui64(CharSequence text);    // eight octets; tryParseEui64, isEui64 alike
@@ -1119,15 +1119,14 @@ public final class Idna {                            // IDNA2008's mechanisms ov
 `0177.0.0.1`, no BSD short forms) and builds the JDK's value from the octets it read; `!ipv4`/`!ipv6` read through it,
 their `within`/`excluding` facets the options of an `InternetAddressParser`, and `!cidr4`/`!cidr6`'s facets those of a
 `CidrNetworkParser`, each through a reader bound to the refusal of `ltr8-tson-internet`'s own exceptions, as `!mac`
-reads through a `MacAddressReader`, `!hostname`'s `refuse_idn` that of a `HostNameParser`, and the URI and IRI atoms'
-`schemes`, `refuse_relative` and `refuse_fragment` those of an `IriReferenceParser`, each read through a bound reader
-too, `!host` through a `HostReader`, and `!host_port` and `!uri_template` through a `HostPortFormat` and a
-`UriTemplateFormat`: `!host_port`'s facets are its format's options, and of `!uri_template`'s only `max_level` is, its
-`text_type` facets judged beside the format as the IRI atoms' are. `!email` keeps [TSON-DATA] §5.5's `dot-atom "@"
-dot-atom` through a `MailboxParser` with `allowDotAtomDomain`, so its domain is not judged as a host name. `Idna` is
-the mechanisms `HostName` applies, not the protocol: the `xn--` prefix, hyphens and lengths are `HostName`'s, and its
-checks take a label already in NFC.
-
+and `!eui64` read through an `EuiFormat` of their width, `!hostname`'s `refuse_idn` that of a `HostNameParser`, and
+the URI and IRI atoms' `schemes`, `refuse_relative` and `refuse_fragment` those of an `IriReferenceParser`, each read
+through a bound reader too, `!host` through a `HostReader`, and `!host_port` and `!uri_template` through a
+`HostPortFormat` and a `UriTemplateFormat`: `!host_port`'s facets are its format's options, and of `!uri_template`'s
+only `max_level` is, its `text_type` facets judged beside the format as the IRI atoms' are. `!email` keeps [TSON-DATA]
+§5.5's `dot-atom "@" dot-atom` through a `MailboxParser` with `allowDotAtomDomain`, so its domain is not judged as a
+host name. `Idna` is the mechanisms `HostName` applies, not the protocol: the `xn--` prefix, hyphens and lengths are
+`HostName`'s, and its checks take a label already in NFC.
 ---
 
 ## `io.ltr8.http` (module `ltr8-http`)

@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
 final class CliProcessor {
 
     /** cli.tn's content hash ([TSON-DATA] §2.2.1), stamped by {@code scripts/restamp-bundled-schemas.sh}. */
-    static final String SHA256 = "b768f52563ff41abd24c16eb92686bf7f3c6314e5f50d33fd9c37dd7c547c1ff";
+    static final String SHA256 = "9fa7cf2822961ad4a9b192721e3b521934e45fc2385938d61df7a198425103a0";
 
     private static final String RESTAMP = "run scripts/restamp-bundled-schemas.sh";
 
