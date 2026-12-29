@@ -34,6 +34,7 @@ import io.ltr8.tson.compiler.ast.schema.TypeExpr;
 import io.ltr8.tson.compiler.SchemaPositions;
 import io.ltr8.tson.compiler.writer.DataClassObjectWriter;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.tson.compiler.config.ResolverBindContext;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.tson.schema.meta.ApplyBody;
@@ -1629,18 +1630,38 @@ final class DefinitionResolver {
     }
 
     /**
-     * The schema model's context with every host class {@code atoms} reads from a string's content registered as an
-     * atom, as {@link io.ltr8.tson.schema.TsonLibrary#scalars()} registers it: a refinement source holds the values
-     * of whichever libraries the registry is composed with, and {@code atoms} is what says which those are.
+     * The schema model's context with every class one atom of {@code atoms} writes registered as an atom, so the
+     * writer writes a facet's value through its atom rather than taking it apart: a refinement source holds the values
+     * of whichever libraries the registry is composed with, and {@code atoms} is what says which those are. A class
+     * base resolution reads back bare is no atom's to write, and a class no one atom writes stays unregistered.
      */
     private static DataBindContext writingContext(AtomVocabulary atoms) {
         DataBindContext.Builder builder = ResolverBindContext.registerDefaults(DataBindContext.builder(), List.of());
-        for (Class<?> host : atoms.writes().keySet()) {
-            if (atoms.forStringContent(host).isPresent() && !builder.registersAtom(host)) {
+        Set<Class<?>> candidates = new LinkedHashSet<>(atoms.defaulted());
+        for (RuntimeAtom<?, ?> atom : atoms.instances().values()) {
+            candidates.addAll(atom.writeTypes());
+        }
+        Set<Class<?>> written = new LinkedHashSet<>();
+        for (Class<?> host : candidates) {
+            if (!host.isPrimitive() && host != String.class && !Number.class.isAssignableFrom(host)
+                    && host != Boolean.class && host != Character.class && writtenByOne(atoms, host)) {
+                written.add(host);
+            }
+        }
+        for (Class<?> host : written) {
+            if (!builder.registersAtom(host)) {
                 builder.registerAtom(host);
             }
         }
         return builder.build();
+    }
+
+    private static boolean writtenByOne(AtomVocabulary atoms, Class<?> host) {
+        try {
+            return atoms.atomWriting(host).isPresent();
+        } catch (IllegalStateException ambiguous) {
+            return false;
+        }
     }
 
     private CoreValue sourceSerializedFields(String name, Top sourceBody) {

@@ -1,12 +1,10 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.tson.schema.atom.AtomParsers;
-import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.base.diagnostics.RecordExtensionDiagnostics;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
-import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.TsonTypeReader;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
@@ -20,7 +18,6 @@ import io.ltr8.tson.schema.meta.FieldRole;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.schema.meta.Token;
-import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.unicode.identifier.Unicode;
 
@@ -60,8 +57,8 @@ final class RecordMemberDispatchReader implements TsonTypeReader<Object>, Subsum
     /** How this encoding spells a tag, for the {@code actual} of a rule whose message may not name it. */
     private static final String TAG = "!type annotation";
 
-    /** One discriminator field of the base: the field name, and the parser its declared type gives. */
-    private record Selector(String name, AtomType<?> parser) {
+    /** One discriminator field of the base: the field name, and the atom its declared type is. */
+    private record Selector(String name, RuntimeAtom<?, ?> atom) {
     }
 
     /**
@@ -94,13 +91,12 @@ final class RecordMemberDispatchReader implements TsonTypeReader<Object>, Subsum
     RecordMemberDispatchReader(String base, Set<String> selfNames, String displayName,
                                SequencedMap<String, RecordField> selectorFields, Set<String> subtypes,
                                ValueReaderContext context, TsonTypeReaderResolver readerFor) {
-        Namespace<Top> entries = context.linked().entries();
         this.atoms = context.atoms();
         this.base = base;
         this.selfNames = Set.copyOf(selfNames);
         this.readerFor = readerFor;
         this.selectors = selectorFields.entrySet().stream()
-                .map(field -> selectorOf(field.getKey(), field.getValue(), entries, context.linked())).toList();
+                .map(field -> selectorOf(field.getKey(), field.getValue(), context.linked())).toList();
         // The family's members compose the base, so they share its name type.
         this.nameForm = selfNames.stream().map(context.linked()::nameForm)
                 .filter(form -> form != Normalization.NFC).findFirst()
@@ -111,7 +107,7 @@ final class RecordMemberDispatchReader implements TsonTypeReader<Object>, Subsum
         this.deeper = new LinkedHashMap<>();
         for (String subtype : subtypes) {
             // Only a record is a member, and a subtype index holds no parametric record (§5.10).
-            if (!(entries.get(subtype) instanceof RecordBody record)) {
+            if (!(context.linked().value(subtype) instanceof RecordBody record)) {
                 continue;
             }
             List<Object> key = pinsOf(record);
@@ -128,20 +124,20 @@ final class RecordMemberDispatchReader implements TsonTypeReader<Object>, Subsum
         this.extension = new RecordExtensionDiagnostics(displayName, String.join(" | ", subtypes));
     }
 
-    private static Selector selectorOf(String name, RecordField field, Namespace<Top> entries,
-                                       TsonSchema linked) {
+    private static Selector selectorOf(String name, RecordField field, TsonSchema linked) {
         // A selector is an atom or an enum the linker judged; one written in place (a reference) is read by its body,
         // and has no entry an enum's form is recorded under.
-        AtomType<?> parser = (switch (field.typeExpr()) {
+        RuntimeAtom<?, ?> selector = switch (field.typeExpr()) {
             case io.ltr8.tson.schema.meta.TypeRef reference -> {
-                String terminal = AliasChain.terminal(reference.name(), entries::get);
-                yield AtomParsers.forRead(linked.registry().atoms(), entries.get(terminal), linked.enumForm(terminal));
+                String terminal = AliasChain.terminal(reference.name(), linked::value);
+                yield AtomTypeReader.atomOf(terminal, linked.value(terminal), linked);
             }
             case io.ltr8.tson.schema.meta.TypeInline inline ->
-                    AtomParsers.forRead(linked.registry().atoms(), inline.of(), Normalization.NONE);
-        }).orElseThrow(() -> new IllegalStateException("a discriminator typed '" + field.typeExpr().text()
-                + "' reached a reader; the linker refuses a selector that is not an atom or an enum"));
-        return new Selector(Unicode.nfc(name), parser);
+                    linked.compiledAtoms().atom(inline.of(), Normalization.NONE).orElseThrow(() ->
+                            new IllegalStateException("a discriminator typed '" + field.typeExpr().text() + "' reached "
+                                    + "a reader; the linker refuses a selector that is not an atom or an enum"));
+        };
+        return new Selector(Unicode.nfc(name), selector);
     }
 
     /** One member's pins in the base's declaration order, or null where it does not pin them all. */
@@ -257,7 +253,7 @@ final class RecordMemberDispatchReader implements TsonTypeReader<Object>, Subsum
 
     private Object decode(Selector selector, String text) {
         try {
-            return ValueIdentity.of(atoms, selector.parser().read(text));
+            return ValueIdentity.of(selector.atom(), atoms, selector.atom().read(text));
         } catch (AtomTypeException notThisType) {
             return null;
         }

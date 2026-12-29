@@ -22,8 +22,8 @@ import java.util.List;
  * {@link Rational}, the {@code rational} reader's host value, is a record, which {@code ltr8-bind} would otherwise
  * bind structurally;
  * {@code numeric.rational_type}'s bounds are typed {@code rational} and held as one, while a consumer binds
- * {@code rational} through a bridge to their own type (see {@code RationalParser}). They are needed wherever a {@code
- * schema.meta} value is itself bound -- schema resolution and the resolved-form round trip -- and nowhere a
+ * {@code rational} through a bridge to their own type (see {@code RationalTypeConstructor}). They are needed wherever
+ * a {@code schema.meta} value is itself bound -- schema resolution and the resolved-form round trip -- and nowhere a
  * consumer's data goes: a consumer's own classes bind through the context the consumer supplies, which carries
  * none of them.
  *

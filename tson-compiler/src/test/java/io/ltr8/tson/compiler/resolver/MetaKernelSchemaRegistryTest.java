@@ -62,12 +62,12 @@ class MetaKernelSchemaRegistryTest {
         // writes, `meta.enum_set`, and `record.fields` the fixture's own ordered `field_map`.
         assertTrue(linked.entries().keySet().stream().noneMatch(name -> name.matches(".*_[0-9a-f]{8}")),
                 linked.entries().keySet().toString());
-        RecordBody record = (RecordBody) linked.entries().get("meta.record");
+        RecordBody record = (RecordBody) linked.value("meta.record");
         assertEquals(new io.ltr8.tson.schema.meta.TypeInline(new io.ltr8.tson.schema.meta.ArrayBody(TypeRef.of("text"),
                 false, true, false, java.util.Optional.of(1L), java.util.Optional.empty())),
                 record.fields().get("discriminators").type());
 
-        Top enumDef = linked.entries().get("meta.enum_type");
+        Top enumDef = linked.value("meta.enum_type");
         RecordBody enumBody = (RecordBody) enumDef;
         RecordField membersField = enumBody.fields().entrySet().stream()
                 .filter(f -> f.getKey().equals("members"))

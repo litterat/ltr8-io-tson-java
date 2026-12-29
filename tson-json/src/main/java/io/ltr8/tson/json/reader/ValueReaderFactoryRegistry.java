@@ -3,6 +3,7 @@ package io.ltr8.tson.json.reader;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.annotation.Typename;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.IncompleteEntry;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.ValueEntry;
@@ -120,7 +121,7 @@ public final class ValueReaderFactoryRegistry implements ValueReaderFactoryResol
 
     @Override
     public ValueReaderFactory resolve(AtomVocabulary atoms, Top body) {
-        if (atoms.familyOf(body).isPresent()) {
+        if (body instanceof Atom family && atoms.constructor(family.getClass()).isPresent()) {
             return atom;
         }
         String name = constructorOf(body);

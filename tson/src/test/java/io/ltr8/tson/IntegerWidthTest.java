@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * A width's range is judged by bit length, so any {@code bits} a schema states loads and reads: a range is never
- * materialised, at load ({@code IntegerType}'s coherence and narrowing) or at read ({@code IntegerParser}).
+ * materialised, at load ({@code IntegerType}'s coherence and narrowing) or at read (the integer atom).
  */
 class IntegerWidthTest {
 

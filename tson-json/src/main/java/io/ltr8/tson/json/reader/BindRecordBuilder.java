@@ -1,5 +1,6 @@
 package io.ltr8.tson.json.reader;
 
+import io.ltr8.tson.encoding.atom.AtomReads;
 import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.schema.meta.RecordField;
 import io.ltr8.tson.base.diagnostics.BindingDiagnostics;
@@ -271,10 +272,11 @@ final class BindRecordBuilder implements RecordBuilder {
         return omitted == RecordField.Omitted.NOTHING ? "may be left out with nothing injected" : null;
     }
 
-    /** A default or a pin in the component's own class, recorded as a mismatch where the family cannot say it so. */
+    /** A default or a pin in the component's own class, recorded as a mismatch where the atom cannot say it so. */
     private static Object statedValue(FieldValue value, DataClassAtom bound, String field, List<String> mismatches) {
         try {
-            Object wire = value.parser().boundTo(bound.dataClass()).orElseThrow().read(value.text());
+            Object wire = AtomReads.read(AtomReads.bound(value.atom(), bound.dataClass()),
+                    value.text());
             return bound.bridge().isPresent() ? bound.bridge().get().toObject().invoke(wire) : wire;
         } catch (Throwable e) {
             mismatches.add("field '" + field + "' states '" + value.text() + "', which "

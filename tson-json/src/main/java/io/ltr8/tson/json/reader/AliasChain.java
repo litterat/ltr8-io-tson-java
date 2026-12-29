@@ -101,7 +101,7 @@ final class AliasChain {
      */
     static Optional<Resolved> terminal(TsonSchema linked, String name) {
         String at = linked.terminal(name);
-        Top definition = linked.entries().get(at);
+        Top definition = linked.value(at);
         return definition == null || definition instanceof Alias ? Optional.empty()
                 : Optional.of(new Resolved(at, definition));
     }

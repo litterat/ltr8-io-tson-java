@@ -851,16 +851,21 @@ class TsonObjectReaderTest {
     }
 
     @Test
-    void builtinIntegerAnnotationRejectsATargetNarrowerThanItsOwnGuarantee() throws DataBindException {
-        // int32 guarantees up to 2^31-1; a byte target can't hold 200 even though 200 alone would
-        // satisfy int32's own range.
-        assertThrows(ReadException.class, () -> mapper.read("{ value: !int32 200 }", ByteHolder.class));
+    void builtinIntegerAnnotationRefusesATargetNarrowerThanItsRange() throws DataBindException {
+        // A byte holds 200, but not every int32: the class is refused, never the value checked.
+        ReadException thrown = assertThrows(ReadException.class,
+                () -> mapper.read("{ value: !int32 200 }", ByteHolder.class));
+        assertTrue(thrown.getMessage().contains("!int32 reads as int, which byte cannot hold: declare a type whose "
+                + "range fits byte, or bind int"), thrown.getMessage());
     }
 
     @Test
-    void unsignedNegativeValueParsesThenFailsValidationThroughTheMapper() throws DataBindException {
+    void anUnsignedAnnotationRefusesAnIntByItsRangeAndANegativeValueByItsOwn() throws DataBindException {
+        ReadException narrower = assertThrows(ReadException.class,
+                () -> mapper.read("{ value: !uint32 10 }", IntHolder.class));
+        assertTrue(narrower.getMessage().contains("which int cannot hold"), narrower.getMessage());
         // §5.6: "the range constraint, not the lexer, enforces unsignedness" -- exercised end to end.
-        assertThrows(ReadException.class, () -> mapper.read("{ value: !uint32 -10 }", IntHolder.class));
+        assertThrows(ReadException.class, () -> mapper.read("{ value: !uint32 -10 }", WideInt.class));
     }
 
     @Test
@@ -929,7 +934,7 @@ class TsonObjectReaderTest {
 
     @Test
     void builtinUuidAnnotationRejectsMalformedUuidThroughTheMapper() throws DataBindException {
-        // UUID.fromString itself would accept "1-2-3-4-5" -- UuidParser's own shape check must not.
+        // UUID.fromString itself would accept "1-2-3-4-5" -- the uuid atom's own shape check must not.
         assertThrows(ReadException.class, () -> mapper.read("{ value: !uuid 1-2-3-4-5 }", UuidHolder.class));
     }
 
@@ -944,7 +949,7 @@ class TsonObjectReaderTest {
         // but it also can't self-declare @Atom, being a JDK class, so TsonObjectReader's default
         // context pre-registers it the same way it does UUID/LocalDate. Quoted because ':' '/' '?'
         // '=' are not legal unquoted-token characters (§7.2) -- the URI value itself is unaffected
-        // by that, it's a lexer-layer constraint, not a UriParser one.
+        // by that, it's a lexer-layer constraint, not the uri atom's.
         UriHolder h = mapper.read("{ value: !uri \"https://example.com/a/b?x=1\" }", UriHolder.class);
         assertEquals(URI.create("https://example.com/a/b?x=1"), h.value());
     }
@@ -952,7 +957,7 @@ class TsonObjectReaderTest {
     @Test
     void builtinUriAnnotationRejectsMalformedUriThroughTheMapper() throws DataBindException {
         // An unescaped space is not valid anywhere in a URI -- java.net.URI itself rejects it, so
-        // this is really exercising the mapper wiring rather than UriParser's own leniency.
+        // this is really exercising the mapper wiring rather than the uri atom's own leniency.
         assertThrows(ReadException.class, () -> mapper.read("{ value: !uri \"http://example.com/a b\" }", UriHolder.class));
     }
 
@@ -963,7 +968,7 @@ class TsonObjectReaderTest {
 
     @Test
     void builtinIpv4AnnotationBindsDirectlyThroughTheMapper() throws DataBindException, UnknownHostException {
-        // Ipv4Parser#read always returns Inet4Address specifically (never the broader InetAddress),
+        // The ipv4 atom always reads an Inet4Address specifically (never the broader InetAddress),
         // and TsonObjectReader registers exactly that class as a scalar, so the field must be
         // declared Inet4Address, not InetAddress, to bind directly.
         Ipv4Holder h = mapper.read("{ value: !ipv4 192.168.0.1 }", Ipv4Holder.class);
@@ -972,7 +977,7 @@ class TsonObjectReaderTest {
 
     @Test
     void builtinIpv4AnnotationRejectsLenientFormsThroughTheMapper() throws DataBindException {
-        // InetAddress.ofLiteral itself would accept both of these -- Ipv4Parser's own RFC 3986
+        // InetAddress.ofLiteral itself would accept both of these -- the ipv4 atom's own RFC 3986
         // dec-octet check must not.
         assertThrows(ReadException.class, () -> mapper.read("{ value: !ipv4 010.0.0.1 }", Ipv4Holder.class));
         assertThrows(ReadException.class, () -> mapper.read("{ value: !ipv4 3232235521 }", Ipv4Holder.class));
@@ -985,7 +990,7 @@ class TsonObjectReaderTest {
 
     @Test
     void builtinIpv6AnnotationBindsDirectlyThroughTheMapper() throws DataBindException, UnknownHostException {
-        // Ipv6Parser#read always returns Inet6Address specifically -- including for IPv4-mapped
+        // The ipv6 atom always reads an Inet6Address specifically -- including for IPv4-mapped
         // input text, where the generic InetAddress.getByAddress(byte[]) would otherwise silently
         // hand back an Inet4Address instead (see InternetAddress.parseIpv6). Quoted because ':' is not a
         // legal unquoted-token character (§7.2).
@@ -997,7 +1002,7 @@ class TsonObjectReaderTest {
     @Test
     void builtinIpv6AnnotationRejectsAmbiguousCompressionThroughTheMapper() throws DataBindException {
         // More than one "::" run is ambiguous -- how many zero groups each one represents can't be
-        // determined -- so Ipv6Parser's own grammar check must reject it.
+        // determined -- so the ipv6 atom's own grammar check must reject it.
         assertThrows(ReadException.class, () -> mapper.read("{ value: !ipv6 \"1::2::3\" }", Ipv6Holder.class));
     }
 
@@ -1122,7 +1127,7 @@ class TsonObjectReaderTest {
 
     @Test
     void builtinDateAnnotationRejectsExtendedYearThroughTheMapper() throws DataBindException {
-        // LocalDate.parse("+12025-03-13") would succeed on its own -- DateParser's own shape check
+        // LocalDate.parse("+12025-03-13") would succeed on its own -- the date atom's own shape check
         // must not accept RFC 3339's stricter 4-digit-year requirement being violated.
         assertThrows(ReadException.class, () -> TEMPORAL.read("{ value: !date +12025-03-13 }", DateHolder.class));
     }
@@ -1272,7 +1277,7 @@ class TsonObjectReaderTest {
     @Test
     void directBindingToTsonsOwnComplexDoesNotWork() throws DataBindException {
         // Complex is itself a Java record (real, imaginary), so it's auto-detected as a record target,
-        // not routed through ComplexParser.
+        // not routed through the complex atom.
         assertThrows(ReadException.class, () -> mapper.read("{ value: !complex 3+4i }", ComplexHolder.class));
     }
 

@@ -45,7 +45,7 @@ class FieldGroupInParametricRecordTest {
     }
 
     private static List<FieldGroup> groupsOf(TsonCompiledSchema schema, String entry) {
-        return assertInstanceOf(RecordBody.class, schema.schema().entries().get(entry)).groups();
+        return assertInstanceOf(RecordBody.class, schema.schema().value(entry)).groups();
     }
 
     @Test

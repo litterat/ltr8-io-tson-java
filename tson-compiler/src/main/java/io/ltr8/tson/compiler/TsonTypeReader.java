@@ -1,6 +1,5 @@
 package io.ltr8.tson.compiler;
 
-import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.base.SchemaValidationException;
 import io.ltr8.tson.compiler.reader.ValueReaderFactory;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
@@ -12,8 +11,8 @@ import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
  * types a consumer directly names -- rather than in {@code reader}, since a caller receives one
  * of these directly and never needs to know how it was built.
  *
- * <p>The Class 2 analogue of {@link AtomType}, generalized from atoms to every {@link
- * io.ltr8.tson.schema.meta.Top} branch. One instance is compiled per {@link TsonCompiledSchema} entry;
+ * <p>One instance is compiled per {@link TsonCompiledSchema} entry, for every {@link io.ltr8.tson.schema.meta.Top}
+ * branch, an atom's position reading through its {@code RuntimeAtom};
  * unlike consulting the resolved schema's {@code Map<String, Top>} directly, a compiled
  * instance already knows its own child readers as real object references, so reading a value at
  * this position never re-consults the schema's own name-keyed map at read time -- except at the
@@ -45,7 +44,7 @@ import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
  * consistently avoided elsewhere for the same reason.
  *
  * <p>Deliberately read-only for now -- {@code write} (the serialization direction) isn't sketched
- * yet. It isn't obviously symmetric the way {@link AtomType#write} is: a validation-mode {@link
+ * yet. It isn't obviously symmetric the way an atom's write is: a validation-mode {@link
  * ValueReaderFactory} would produce a result that was never meant to be written back out at all, so
  * a single {@code write(T)} on this interface would be meaningless for at least one of the reader
  * families this is meant to cover. Left for a later pass once a non-object-binding factory set

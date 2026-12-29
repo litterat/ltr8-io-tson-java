@@ -92,7 +92,7 @@ class RefinementTakesValuesTest {
     /** {@code person & {}} is the nominal subtype: IS-A {@code person}, its whole field set, and another entry. */
     @Test
     void anEmptyCompositionIsTheNominalSubtype() {
-        var entries = tson().resolve(schema("  person => { name: text }\n  vip => person & {}")).entries();
+        var entries = tson().resolve(schema("  person => { name: text }\n  vip => person & {}")).asSchemaValue();
         RecordBody vip = assertInstanceOf(RecordBody.class, entries.get("vip"));
 
         assertEquals(List.of("person"), TypeChain.supertypesOf(vip));
@@ -103,7 +103,7 @@ class RefinementTakesValuesTest {
     @Test
     void aTypedEntryNamingNoInheritedFieldAddsIt() {
         var entries = tson().resolve(schema("  person => { age: int32 }\n  adult => person & { agee: int32 }"))
-                .entries();
+                .asSchemaValue();
 
         assertEquals(List.of("age", "agee"),
                 List.copyOf(assertInstanceOf(RecordBody.class, entries.get("adult")).fields().keySet()));

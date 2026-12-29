@@ -1,7 +1,6 @@
 package io.ltr8.tson.compiler.reader;
 
-import io.ltr8.tson.schema.atom.AtomFamily;
-import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
 import io.ltr8.tson.compiler.ast.TokenForm;
 import io.ltr8.tson.compiler.ast.TokenValue;
 import io.ltr8.tson.compiler.base.BaseTypeResolver;
@@ -26,6 +25,8 @@ import io.ltr8.tson.compiler.resolver.AliasChain;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.schema.meta.VoidType;
 
+import io.ltr8.unicode.identifier.Normalization;
+
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -42,12 +43,10 @@ import java.util.function.Function;
  * distinct would promise a discrimination the encoding cannot deliver on every value.
  *
  * <p><b>A class is given only to a type whose every value lands in it in every encoding</b> ([TSON-SCHEMA]
- * §5.4), so a choice's untagged values are one set whichever encoding reads them. Two kinds straddle classes
- * and get none: an approximate atom whose {@code allow_nan} or {@code allow_infinity} is true (a NaN is a
- * number token in TSON text and a string in JSON; narrowing both to false restores {@link #NUMBER}), and a map
- * whose key type, at the end of its alias chain, is not a type a single scalar token denotes -- an atom
- * other than {@code value} and {@code void}, enums included -- since such a key has no single-token spelling
- * and JSON writes the map in pairs form, as an array.
+ * §5.4), so a choice's untagged values are one set whichever encoding reads them. An atom's class is its
+ * {@link io.ltr8.tson.schema.atom.AtomCarriage}'s. A map has none whose key type, at the end of its alias chain,
+ * is not a type a single scalar token denotes -- an atom other than {@code value} and {@code void}, enums
+ * included -- since such a key has no single-token spelling and JSON writes the map in pairs form, as an array.
  */
 public enum DiscriminationClass {
 
@@ -59,17 +58,16 @@ public enum DiscriminationClass {
     }
 
     /**
-     * The class of the named type's untagged wire values, or empty when it has none: an atom whose untagged
-     * form §4's single pass cannot recover ({@code rational}/{@code complex}, whose typed forms straddle
-     * classes; {@code value} and {@code void}; a mixed-class enum; an {@code unknown}), one of [TSON-SCHEMA]
-     * §5.4's two straddling kinds (an approximate atom admitting NaN or an infinity, a map whose key type is not
-     * a single-token scalar), a nested choice or extern, or a name the namespace does not resolve. An alias
+     * The class of the named type's untagged wire values, or empty when it has none: an atom carried as a number
+     * or a string (every approximate atom, whatever its facets), {@code value} and {@code void}, a
+     * mixed-class enum, an {@code unknown}, a map whose key type is not a single-token scalar, a nested choice or
+     * extern, or a name the namespace does not resolve. An alias
      * chain is followed to its terminal entry first (§8.3 makes an alias and its target one type); a cycle,
      * having no terminal, has no class. An empty result makes
      * the enclosing choice non-disjoint and blocks untagged recovery -- the conservative side, the tag
      * stays required.
      */
-    public static Optional<DiscriminationClass> of(AtomVocabulary atoms, String name,
+    public static Optional<DiscriminationClass> of(CompiledAtoms atoms, String name,
             Function<String, ? extends Top> namespace) {
         // A chain is followed to the type at its end, and an unresolved name or a cycle reaches none -- so
         // neither has a class, which is what the empty result means to every caller.
@@ -77,11 +75,11 @@ public enum DiscriminationClass {
     }
 
     /**
-     * The class of what a type slot holds: a name's, as {@link #of(AtomVocabulary, String, Function)} gives it, or a
+     * The class of what a type slot holds: a name's, as {@link #of(CompiledAtoms, String, Function)} gives it, or a
      * type written in place classified by its own body -- an array or a tuple bracket-class, a map brace-class where
      * its keys are scalar, a reference string-class, and a nested choice none.
      */
-    public static Optional<DiscriminationClass> of(AtomVocabulary atoms, TypeExpr type,
+    public static Optional<DiscriminationClass> of(CompiledAtoms atoms, TypeExpr type,
             Function<String, ? extends Top> namespace) {
         return switch (type) {
             case TypeRef reference -> of(atoms, reference.name(), namespace);
@@ -89,7 +87,7 @@ public enum DiscriminationClass {
         };
     }
 
-    private static Optional<DiscriminationClass> classify(AtomVocabulary atoms, Top def,
+    private static Optional<DiscriminationClass> classify(CompiledAtoms atoms, Top def,
             Function<String, ? extends Top> namespace) {
         return switch (def) {
             case EnumBody members -> ofEnum(members);
@@ -111,14 +109,15 @@ public enum DiscriminationClass {
     }
 
     /**
-     * An atom family's class, where the family holds every untagged value of {@code atom} to one: a number-carried
-     * family's is NUMBER and a string-carried one's STRING. A body no family declares, {@code void} among them, has
-     * none.
+     * An atom's class, its carriage's: only an atom whose every value is carried alike has one. A body no constructor
+     * builds, {@code void} among them, has none.
      */
-    private static Optional<DiscriminationClass> ofAtom(AtomVocabulary atoms, Atom atom) {
-        return atoms.familyOf(atom)
-                .filter(family -> family.classStableFor(atom))
-                .map(family -> family.form() == AtomFamily.Form.STRING ? STRING : NUMBER);
+    private static Optional<DiscriminationClass> ofAtom(CompiledAtoms atoms, Atom atom) {
+        return atoms.atom(atom, Normalization.NONE).flatMap(runtime -> switch (runtime.carriage()) {
+            case NUMBER -> Optional.of(NUMBER);
+            case STRING -> Optional.of(STRING);
+            case NUMBER_OR_STRING, ANY -> Optional.empty();
+        });
     }
 
     /**

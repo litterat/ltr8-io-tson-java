@@ -4,7 +4,7 @@ import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsReceiver;
 import io.ltr8.tson.base.MissingBindingException;
 import io.ltr8.tson.schema.TsonSchema;
-import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.tson.schema.Entry;
 import io.ltr8.tson.schema.meta.ValueEntry;
 import io.ltr8.tson.tree.TsonValue;
 
@@ -31,8 +31,8 @@ public final class UnboundValues {
      */
     public static boolean refuse(TsonSchema linked, DiagnosticsReceiver receiver) {
         boolean refused = false;
-        for (Map.Entry<String, Top> entry : linked.entries().entrySet()) {
-            if (!(entry.getValue() instanceof ValueEntry value) || !(value.value() instanceof TsonValue)) {
+        for (Map.Entry<String, Entry> entry : linked.entries().entrySet()) {
+            if (!(entry.getValue().value() instanceof ValueEntry value) || !(value.value() instanceof TsonValue)) {
                 continue;
             }
             String name = entry.getKey();
@@ -45,7 +45,7 @@ public final class UnboundValues {
             }
             receiver.report(new Diagnostic(Optional.empty(), Optional.of("/" + name), linked.originOf(name),
                     Diagnostic.Code.BIND_MISMATCH, unbound.getMessage(), "", "", Optional.empty(),
-                    linked.positionOf(name)));
+                    entry.getValue().position()));
             refused = true;
         }
         return refused;

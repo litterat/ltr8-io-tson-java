@@ -26,12 +26,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /**
  * Proves {@code boolean => !enum [true false]} reads correctly in DOM mode -- broken for generic
  * Java-object binding (its members collide with TSON's own boolean-literal shape, see {@code
- * EnumParser}'s own Javadoc), but fine here, since DOM mode never routes a token through {@code
+ * EnumTypeConstructor}'s own Javadoc), but fine here, since DOM mode never routes a token through {@code
  * BaseTypeResolver} identification at all. Uses {@code boolean}'s own *real*, {@code
  * KernelBootstrapResolver}-resolved {@link io.ltr8.tson.schema.meta.EnumBody} -- not a
  * hand-built stand-in -- as the field type of a small local record, then reads real TSON data
  * source text through the real compiled reader. Object-binding mode's own contrasting
- * behavior (real {@code Boolean} values, via the vocabulary's own {@code BooleanParser}) is covered
+ * behavior (real {@code Boolean} values, via the kernel's own {@code boolean} atom) is covered
  * separately, in
  * {@link RecordBindReaderTest}/{@code DefinitionResolverTest}.
  */

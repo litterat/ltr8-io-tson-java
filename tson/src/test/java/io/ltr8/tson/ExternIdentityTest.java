@@ -47,7 +47,7 @@ class ExternIdentityTest {
         TsonSchema linked = world.tson().resolve(ExternWorld.text("https://example.test/subject.tn",
                 extern("o1", ORDER_1, "order") + extern("cnt", LIB, "count") + "own => { a: text }\n"
                         + "records => meta.ref<meta.record>"));
-        RefBody records = assertInstanceOf(RefBody.class, linked.entries().get("records"));
+        RefBody records = assertInstanceOf(RefBody.class, linked.value("records"));
         assertTrue(records.memberNames().containsAll(List.of("o1", "own")), records.memberNames().toString());
         assertFalse(records.memberNames().contains("cnt"), records.memberNames().toString());
     }
@@ -79,9 +79,9 @@ class ExternIdentityTest {
                 extern("o1", ORDER_1, "order") + extern("o2", ORDER_2, "order") + extern("cnt", LIB, "count")
                         + "two => (o1 | o2)\nmixed => (o1 | cnt)"));
         assertEquals(Optional.of(false),
-                assertInstanceOf(ChoiceBody.class, linked.entries().get("two")).disjoint());
+                assertInstanceOf(ChoiceBody.class, linked.value("two")).disjoint());
         assertEquals(Optional.of(true),
-                assertInstanceOf(ChoiceBody.class, linked.entries().get("mixed")).disjoint());
+                assertInstanceOf(ChoiceBody.class, linked.value("mixed")).disjoint());
         assertEquals(List.of(), world.validate(extern("o1", ORDER_1, "order") + "c => @meta.disjoint (o1 | text)"));
         List<String> refused = world.validate(extern("o1", ORDER_1, "order") + extern("o2", ORDER_2, "order")
                 + "c => @meta.disjoint (o1 | o2)");

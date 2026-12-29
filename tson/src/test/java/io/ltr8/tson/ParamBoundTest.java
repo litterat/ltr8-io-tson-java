@@ -47,7 +47,7 @@ class ParamBoundTest {
 
     private static Map<String, List<Param>> parameters() {
         Map<String, List<Param>> parameters = new LinkedHashMap<>();
-        BundledTson.of().resolve(SCHEMA).entries().forEach((name, definition) -> {
+        BundledTson.of().resolve(SCHEMA).asSchemaValue().forEach((name, definition) -> {
             if (ParametricEntry.isParametric(definition)) {
                 parameters.put(name, ParametricEntry.parameters(definition));
             }

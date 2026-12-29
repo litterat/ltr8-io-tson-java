@@ -74,7 +74,7 @@ class RestatedFieldAnnotationsTest {
 
     private static RecordField field(String type, String name) {
         TsonSchema linked = BundledTson.of().resolve(SCHEMA);
-        RecordBody body = (RecordBody) linked.entries().get(type);
+        RecordBody body = (RecordBody) linked.value(type);
         return body.fields().entrySet().stream().filter(f -> f.getKey().equals(name))
                 .map(java.util.Map.Entry::getValue).findFirst().orElseThrow();
     }

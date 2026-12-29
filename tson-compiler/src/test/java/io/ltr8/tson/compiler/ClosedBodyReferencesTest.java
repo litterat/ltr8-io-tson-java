@@ -57,7 +57,7 @@ class ClosedBodyReferencesTest {
     }
 
     private static Top entry(TsonSchema linked, String name) {
-        return linked.entries().get(name);
+        return linked.value(name);
     }
 
     /** The schema compiled for reading, its source the one {@link #linked} resolves. */
@@ -92,7 +92,7 @@ class ClosedBodyReferencesTest {
                                          value_type: { of: !meta.apply { head: box  arguments: [text] } } }
                 use => { f: api }""");
 
-        NamespaceBody api = assertInstanceOf(NamespaceBody.class, compiled.schema().entries().get("api"));
+        NamespaceBody api = assertInstanceOf(NamespaceBody.class, compiled.schema().value("api"));
         RecordBody closed = assertInstanceOf(RecordBody.class,
                 assertInstanceOf(io.ltr8.tson.schema.meta.TypeInline.class, api.valueType()).of());
         assertEquals(TypeRef.of("text"), closed.fields().get("v").type());

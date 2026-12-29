@@ -1,5 +1,6 @@
 package io.ltr8.tson;
 
+import io.ltr8.tson.schema.Entry;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.DataNameBinder;
 import io.ltr8.tson.base.Diagnostic;
@@ -99,7 +100,7 @@ class NamespaceRefinementTest {
         assertEquals(List.of("api"), small.supertypes());
         assertEquals(TypeRef.of("meta.identifier"), small.keyType());
         assertEquals(Optional.of(3L), small.maxItems());
-        assertEquals(Optional.of("meta.namespace"), linked.constructorOf("small"));
+        assertEquals(Optional.of("meta.namespace"), linked.entry("small").map(Entry::constructor));
         NamespaceBody tiny = linked.namespace("tiny").orElseThrow();
         assertEquals(Set.of("small", "api"), Set.copyOf(tiny.supertypes()));
         assertEquals(Optional.of(1L), tiny.minItems());
@@ -111,7 +112,7 @@ class NamespaceRefinementTest {
     @Test
     void theResolvedFormIsTheNamespaceConstructorsWithTheChain() {
         Tson tson = binding();
-        Top small = tson.resolve(API_SCHEMA).entries().get("small");
+        Top small = tson.resolve(API_SCHEMA).value("small");
 
         Map<String, Object> read = ResolvedForm.readResolved(tson, """
                 !schema { small => !meta.namespace { chain: { supertypes: [api]  subtypes: [tiny] }
@@ -147,7 +148,7 @@ class NamespaceRefinementTest {
                   opal        => method
                   api         => !meta.namespace { key_type: meta.identifier  value_type: method }
                   aliased     => !meta.namespace { key_type: method_name  value_type: opal }
-                }""").entries();
+                }""").asSchemaValue();
 
         NamespaceBody k2 = assertInstanceOf(NamespaceBody.class, entries.get("k2"));
         assertEquals(TypeRef.of("meta.identifier"), k2.keyType());
@@ -294,7 +295,7 @@ class NamespaceRefinementTest {
     @Test
     void aValueEntryOfTheRefinedTypeWritesAndReadsBack() {
         Tson tson = binding();
-        ValueEntry shop = assertInstanceOf(ValueEntry.class, tson.resolve(API_SCHEMA).entries().get("shop"));
+        ValueEntry shop = assertInstanceOf(ValueEntry.class, tson.resolve(API_SCHEMA).value("shop"));
         String written = tson.objectWriter().toTson(shop);
         assertEquals("!small { get => { verb: \"GET\" } put => { verb: \"PUT\" } }", written.replaceAll("\\s+", " "));
 

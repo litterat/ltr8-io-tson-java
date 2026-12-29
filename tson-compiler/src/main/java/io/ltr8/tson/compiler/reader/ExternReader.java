@@ -203,7 +203,7 @@ public final class ExternReader implements TsonTypeReader<Object> {
     }
 
     private String describe() {
-        return outer.entries().get(name) instanceof Extern extern ? Externs.describe(extern) : "an extern";
+        return outer.value(name) instanceof Extern extern ? Externs.describe(extern) : "an extern";
     }
 
     /**

@@ -144,7 +144,7 @@ class ParametricEntryResolvedFormTest {
         List<String> parametric = new ArrayList<>();
         for (String id : ids) {
             for (Map.Entry<String, Top> entry
-                    : tson.bindRegistry().core().resolveLinked(id).entries().entrySet()) {
+                    : tson.bindRegistry().core().resolveLinked(id).asSchemaValue().entrySet()) {
                 Top definition = entry.getValue();
                 boolean declares = !ParametricEntry.parameterNames(definition).isEmpty();
                 if (declares) {

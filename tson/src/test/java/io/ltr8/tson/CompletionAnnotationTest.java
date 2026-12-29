@@ -88,10 +88,10 @@ class CompletionAnnotationTest {
         assertEquals(Optional.empty(), closed(schema, "few_tags"));
         assertEquals(Optional.empty(), closed(schema, "holder"));
         assertEquals(Optional.empty(), closed(schema, "written"));
-        assertEquals(schema.entries().get("written"),
-                TypeChain.withoutChain(schema.entries().get("tags")),
+        assertEquals(schema.value("written"),
+                TypeChain.withoutChain(schema.value("tags")),
                 "the value is untouched: a completion equals the construction written directly");
-        assertTrue(schema.entries().get("holder") instanceof RecordBody);
+        assertTrue(schema.value("holder") instanceof RecordBody);
     }
 
     @Test

@@ -6,6 +6,7 @@ import io.ltr8.bind.annotation.Annotations;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.DiagnosticsCollector;
 import io.ltr8.tson.base.ReadException;
+import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.bind.annotation.Field;
 import io.ltr8.tson.bundled.BundledJson;
 import org.junit.jupiter.api.DisplayNameGeneration;
@@ -55,6 +56,9 @@ class JsonObjectReaderTest {
     }
 
     public record Diary(Map<UUID, Integer> byId) {
+    }
+
+    public record Pointer(SchemaReference to) {
     }
 
     public record Numbers(int i, long l, double d, BigInteger big, BigDecimal exact) {
@@ -394,8 +398,8 @@ class JsonObjectReaderTest {
 
         @Test
         void the_family_refuses_content_the_host_class_alone_would_take() {
-            // UUID.fromString accepts "1-2-3-4-5"; UuidParser's own shape check does not, and it is the
-            // parser that runs -- which is the whole of what §5.1 buys over a host-type constructor.
+            // UUID.fromString accepts "1-2-3-4-5"; the uuid atom's own shape check does not, and it is the
+            // atom that runs -- which is the whole of what §5.1 buys over a host-type constructor.
             Diagnostic refusal = refused("""
                     {"id": "1-2-3-4-5", "where": "a", "from": "192.0.2.1", "payload": "AQID"}
                     """, Contents.class);
@@ -428,6 +432,14 @@ class JsonObjectReaderTest {
             assertTrue(refused("""
                     {"id": 1, "where": "a", "from": "192.0.2.1", "payload": "AQID"}
                     """, Contents.class).message().contains("cannot be read into UUID"));
+        }
+
+        @Test
+        void a_schema_reference_is_read_from_a_string_by_its_class() {
+            // §5 reads meta.schema_reference from any spelling as string content, and the class stands in for it.
+            assertEquals(new Pointer(SchemaReference.parse("https://example.com/order.tn")),
+                    READER.read("{\"to\": \"HTTP://Example.COM/order.tn\"}", Pointer.class));
+            assertTrue(refused("{\"to\": 1}", Pointer.class).message().contains("SchemaReference"));
         }
 
         @Test

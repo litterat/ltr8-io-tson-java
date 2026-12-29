@@ -4,6 +4,7 @@ import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonTypeReaderResolver;
 import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.encoding.plan.BindingTable;
+import io.ltr8.tson.schema.Entry;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
@@ -40,7 +41,7 @@ public record ValueReaderContext(TsonSchema linked, TsonTypeReaderResolver reade
      * it per factory would be the schema's size squared for an answer that does not change.
      */
     public ValueReaderContext(TsonSchema linked, TsonTypeReaderResolver readers) {
-        this(linked, readers, Subsumption.namesMeaning(linked.entries()));
+        this(linked, readers, Subsumption.namesMeaning(linked));
     }
 
     public AtomVocabulary atoms() {
@@ -81,7 +82,7 @@ public record ValueReaderContext(TsonSchema linked, TsonTypeReaderResolver reade
      * never to the one importing it.
      */
     public SchemaLocation locationOf(String name) {
-        return SchemaLocation.of(linked.originOf(name), name, linked.positionOf(name));
+        return SchemaLocation.of(linked.originOf(name), name, linked.entry(name).flatMap(Entry::position));
     }
 
     /**
@@ -102,7 +103,7 @@ public record ValueReaderContext(TsonSchema linked, TsonTypeReaderResolver reade
         if (!linked.entries().containsKey(name)) {
             return name;
         }
-        return EntryDisplayName.of(name, definition, linked.factsOf(name), linked.applicationOf(name));
+        return EntryDisplayName.of(name, definition, linked.entries().get(name).facts(), linked.applicationOf(name));
     }
 
     /**
@@ -114,7 +115,8 @@ public record ValueReaderContext(TsonSchema linked, TsonTypeReaderResolver reade
         if (!linked.entries().containsKey(name)) {
             return name;
         }
-        return EntryDisplayName.authored(name, definition, linked.factsOf(name), linked.applicationOf(name))
+        return EntryDisplayName.authored(name, definition, linked.entries().get(name).facts(),
+                        linked.applicationOf(name))
                 .orElse(null);
     }
 
@@ -134,7 +136,7 @@ public record ValueReaderContext(TsonSchema linked, TsonTypeReaderResolver reade
     public List<String> instantiableSubtypesOf(String name, Top definition) {
         return subtypesOf(name, definition).stream()
                 .filter(subtype -> {
-                    io.ltr8.tson.schema.meta.Top entry = linked.entries().get(subtype);
+                    io.ltr8.tson.schema.meta.Top entry = linked.value(subtype);
                     return switch (entry) {
                         case io.ltr8.tson.schema.meta.RecordBody record ->
                                 record.extension() != io.ltr8.tson.schema.meta.RecordExtensionType.ABSTRACT;

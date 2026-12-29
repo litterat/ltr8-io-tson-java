@@ -106,7 +106,7 @@ final class ResolvedForm {
         var linked = tson.bindRegistry().core().resolveLinked(id);
         String canonical = SchemaReference.parse(id).identity();
         Map<String, Top> own = new LinkedHashMap<>();
-        linked.entries().forEach((name, definition) -> {
+        linked.asSchemaValue().forEach((name, definition) -> {
             if (linked.originOf(name).equals(canonical) && !incomplete(name, linked)) {
                 own.put(name, contribution(name, definition, linked, canonical));
             }
@@ -116,7 +116,7 @@ final class ResolvedForm {
 
     /** Whether the entry {@code path} names is an incomplete entry, or an alias whose chain ends at one. */
     private static boolean incomplete(String path, TsonSchema linked) {
-        return io.ltr8.tson.compiler.resolver.AliasChain.terminalDefinition(path, linked.entries()::get)
+        return io.ltr8.tson.compiler.resolver.AliasChain.terminalDefinition(path, linked::value)
                 .orElse(null) instanceof IncompleteEntry;
     }
 
@@ -273,7 +273,7 @@ final class ResolvedForm {
     /** The same, from this resolver: the annotations on the keys of the schema's own entries. */
     static Map<String, List<String>> ourKeyAnnotations(Tson tson, String id) {
         var linked = tson.bindRegistry().core().resolveLinked(id);
-        var entries = linked.entries();
+        var entries = linked.asSchemaValue();
         String canonical = SchemaReference.parse(id).identity();
         Map<String, List<String>> keys = new TreeMap<>();
         entries.forEach((name, definition) -> {
@@ -321,7 +321,7 @@ final class ResolvedForm {
             if (!linked.originOf(name).equals(canonical)) {
                 return;
             }
-            List<String> recorded = linked.factsOf(name).annotations().values().stream()
+            List<String> recorded = linked.entries().get(name).facts().annotations().values().stream()
                     .filter(annotation -> !NOT_COMPARED_AT_KEYS.contains(annotation.name()))
                     .map(annotation -> "@" + annotation.name()
                             + annotation.value().map(value -> ":" + value).orElse(""))

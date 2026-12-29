@@ -3,9 +3,9 @@ package io.ltr8.tson.compiler;
 import io.ltr8.tson.compiler.reader.ErrorReader;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryRegistry;
 import io.ltr8.tson.compiler.reader.ValueReaderFactoryResolver;
+import io.ltr8.tson.schema.Entry;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.compiler.reader.ValueReaderFactory;
-import io.ltr8.tson.schema.meta.Top;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -91,8 +91,8 @@ public final class TsonCompiledVocabulary extends TsonCompiledSchema {
      */
     private static Map<String, TsonTypeReader<?>> buildConstructors(TsonCompiledSchema compiledSchema) {
         Map<String, TsonTypeReader<?>> constructors = new HashMap<>();
-        for (Map.Entry<String, Top> entry : compiledSchema.schema().entries().entrySet()) {
-            if (!compiledSchema.schema().isConstructor(entry.getKey(), entry.getValue())) {
+        for (Map.Entry<String, Entry> entry : compiledSchema.schema().entries().entrySet()) {
+            if (!compiledSchema.schema().isConstructor(entry.getKey(), entry.getValue().value())) {
                 continue;
             }
             String name = entry.getKey();

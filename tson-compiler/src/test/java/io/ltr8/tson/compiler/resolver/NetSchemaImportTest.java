@@ -69,7 +69,7 @@ class NetSchemaImportTest {
         assertTrue(registered.entries().containsKey("atom.specification"));
         // net.tn's own composition against an imported supertype resolved and validated correctly.
         assertTrue(registered.entries().containsKey("net.ipv4_type"));
-        assertEquals(Ipv4Type.UNCONSTRAINED, registered.entries().get("ipv4"));
+        assertEquals(Ipv4Type.UNCONSTRAINED, registered.value("ipv4"));
     }
 
     @Test

@@ -88,8 +88,8 @@ public final class ExternTags {
             }
             BindingTable table = bindings.apply(scope);
             Map<String, Boundary> boundaries = new HashMap<>();
-            scope.entries().forEach((name, definition) -> {
-                if (!(definition instanceof RecordBody record) || record.isParametric()) {
+            scope.entries().forEach((name, entry) -> {
+                if (!(entry.value() instanceof RecordBody record) || record.isParametric()) {
                     return;
                 }
                 Class<?> bound = bound(table, name);
@@ -118,7 +118,7 @@ public final class ExternTags {
         return switch (type) {
             case TypeRef reference -> {
                 String terminal = scope.terminal(reference.name());
-                yield scope.entries().get(terminal) instanceof Extern ? terminal : null;
+                yield scope.value(terminal) instanceof Extern ? terminal : null;
             }
             case TypeInline inline -> switch (inline.of()) {
                 case ArrayBody array -> externOf(array.elementType(), scope);

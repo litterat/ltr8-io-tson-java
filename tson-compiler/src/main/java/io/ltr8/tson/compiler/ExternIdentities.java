@@ -1,7 +1,6 @@
 package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.compiler.resolver.AliasChain;
-import io.ltr8.tson.schema.EntryFacts;
 import io.ltr8.tson.schema.ExternTarget;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
@@ -84,9 +83,8 @@ final class ExternIdentities {
             return Set.of();
         }
         TsonSchema in = end.in();
-        Function<String, Top> there = in.entries()::get;
-        String head = AliasChain.terminal(in.factsOf(end.name()).constructor()
-                .orElseGet(() -> EntryFacts.constructorOf(definition)), there);
+        Function<String, Top> there = in::value;
+        String head = AliasChain.terminal(in.entries().get(end.name()).constructor(), there);
         Top headDefinition = there.apply(head);
         Function<String, String> declaredBy = in::originOf;
         if (headDefinition == null && TsonBundledSchemas.isKernel(originOf.apply(head))) {

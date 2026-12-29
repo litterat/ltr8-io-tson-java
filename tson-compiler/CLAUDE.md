@@ -47,4 +47,4 @@ Traps, one line each; the class Javadoc and the note carry the why:
 - `Position` must keep the record's default `toString()` — the `tson` module's `ResolvedForm` normalises positions by
   regex over it.
 - `CompiledReaders` is rebound exactly once, from the `Compilation` to the finished `TsonCompiledSchema`.
-- `verifyFixed` compares with the pre-rebind parser (`FixedCheck`).
+- `verifyFixed` compares with the pre-rebind reader (`FixedCheck`).

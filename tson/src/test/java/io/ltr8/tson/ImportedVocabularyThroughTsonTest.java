@@ -103,7 +103,7 @@ class ImportedVocabularyThroughTsonTest {
     void aConsumersImportedRecordBindsThroughTheDefaults() {
         TsonSchema linked = tson().resolve(API_SCHEMA);
 
-        Namespace<?> api = assertInstanceOf(Namespace.class, ((ValueEntry) linked.entries().get("api")).value());
+        Namespace<?> api = assertInstanceOf(Namespace.class, ((ValueEntry) linked.value("api")).value());
         Operation search = assertInstanceOf(Operation.class, api.get("search"));
         assertEquals("/search", search.path());
         assertEquals("GET", search.method());

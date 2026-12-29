@@ -16,14 +16,13 @@ import io.ltr8.bind.DataClassTuple;
 import io.ltr8.bind.DataClassUnion;
 import io.ltr8.tson.base.WriteException;
 import io.ltr8.tson.json.JsonDataEmitter;
+import io.ltr8.tson.encoding.atom.AtomWrites;
+import io.ltr8.tson.schema.atom.AtomCarriage;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
-import io.ltr8.tson.schema.atom.WrittenAtom;
 import io.ltr8.tson.schema.meta.Namespace;
 
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -62,19 +61,8 @@ public final class DataClassObjectWriter {
 
     private final DataBindContext context;
 
-    /**
-     * The reverse of the built-in vocabulary's name-&gt;{@code AtomType} map, keyed by the <em>wire</em>
-     * class ({@link AtomVocabulary#writes}). A per-writer mutable copy, the write-side mirror of {@code
-     * DataBindContext#registerAtom}.
-     *
-     * <p><b>Every entry in it encodes as a JSON string</b>, and that is not a coincidence to be rechecked
-     * per family: the table holds the host types the vocabulary reads to that are not numbers or booleans --
-     * a {@code UUID}, an {@code Inet4Address}, a {@code byte[]} -- and §5.1 hands a JSON string's content to the
-     * atom's own parser exactly as a TSON quoted token's text would be. So one lookup answers both "is this
-     * a vocabulary atom" and "how is it spelled", where dispatching on {@code instanceof Number} would put a
-     * {@code long} and a {@code BigInteger} down one branch and write neither by its family.
-     */
-    private final Map<Class<?>, WrittenAtom> vocabularyAtoms;
+    /** The atom each class no schema types is written as, bound once per class. */
+    private final AtomWrites atomWrites;
 
     /** Whether a non-empty annotation set is dropped ({@code true}) or refused (§4.3's default). */
     private final boolean stripAnnotations;
@@ -82,7 +70,7 @@ public final class DataClassObjectWriter {
     public DataClassObjectWriter(DataBindContext context, boolean stripAnnotations, AtomVocabulary atoms) {
         this.context = context;
         this.stripAnnotations = stripAnnotations;
-        this.vocabularyAtoms = new HashMap<>(atoms.writes());
+        this.atomWrites = new AtomWrites(atoms);
     }
 
     /**
@@ -173,16 +161,12 @@ public final class DataClassObjectWriter {
     /**
      * One host value as one JSON leaf.
      *
-     * <p><b>The vocabulary is asked first, and answers with a string</b> (see {@link #vocabularyAtoms}).
-     * What falls through is the set §5.3 and §5.4 spell as JSON's own kinds: the numbers, the booleans and
-     * text.
+     * <p>The numbers, the booleans and text are JSON's own kinds (§5.3, §5.4, §5.6) and are written as them, never
+     * asking the vocabulary. Every other value is its atom's to write ({@link AtomWrites}), as the JSON kind its
+     * carriage names: a string for every atom whose content is a string's, which is all of them but a number-carried
+     * one.
      */
-    private void writeAtom(Object value, JsonDataEmitter out) {
-        WrittenAtom vocabulary = vocabularyAtoms.get(value.getClass());
-        if (vocabulary != null) {
-            out.stringValue(vocabulary.write(value));
-            return;
-        }
+    private void writeAtom(Object value, JsonDataEmitter out) throws DataBindException {
         switch (value) {
             case Boolean b -> out.booleanValue(b);
             case Double d -> writeApproximate(d, d.isNaN(), d.isInfinite(), d > 0, out);
@@ -193,8 +177,19 @@ public final class DataClassObjectWriter {
             case Number n -> out.numberValue(n.toString());
             case String s -> out.stringValue(s);
             case Character c -> out.stringValue(c.toString());
-            default -> throw new WriteException(
-                    "don't know how to write a value of type " + value.getClass() + " as JSON");
+            default -> {
+                AtomWrites.Write write = atomWrites.of(value.getClass());
+                if (write.none()) {
+                    throw new WriteException("don't know how to write a value of type " + value.getClass()
+                            + " as JSON");
+                }
+                String text = write.text(value);
+                if (write.carriage() == AtomCarriage.NUMBER) {
+                    out.numberValue(text);
+                } else {
+                    out.stringValue(text);
+                }
+            }
         }
     }
 
@@ -293,15 +288,22 @@ public final class DataClassObjectWriter {
         out.endObject();
     }
 
-    /** A key's text, through the same vocabulary a value would use, with any bridge applied first. */
+    /** A key's text, through the same atom a value would use, with any bridge applied first. */
     private String memberName(Object key, DataClass keyClass) throws Throwable {
         if (key == null) {
             throw new WriteException("a JSON member name is never null, so a map with a null key "
                     + "has no JSON spelling");
         }
         Object wire = keyClass.bridge().isPresent() ? keyClass.bridge().get().toData().invoke(key) : key;
-        WrittenAtom vocabulary = vocabularyAtoms.get(wire.getClass());
-        return vocabulary != null ? vocabulary.write(wire) : String.valueOf(wire);
+        if (wire instanceof Boolean || wire instanceof Number || wire instanceof String || wire instanceof Character) {
+            return String.valueOf(wire);
+        }
+        AtomWrites.Write write = atomWrites.of(wire.getClass());
+        if (write.none()) {
+            throw new WriteException("don't know how to write a key of type " + wire.getClass() + " as a JSON member "
+                    + "name");
+        }
+        return write.text(wire);
     }
 
     /**

@@ -113,7 +113,7 @@ class InlineTypeEndToEndTest {
         TsonSchema schema = tson().resolve(SCHEMA);
         assertTrue(schema.entries().keySet().stream().noneMatch(name -> name.matches(".*_[0-9a-f]{8}")),
                 "no entry is added for a form written in place");
-        RecordBody order = assertInstanceOf(RecordBody.class, schema.entries().get("order"));
+        RecordBody order = assertInstanceOf(RecordBody.class, schema.value("order"));
 
         assertEquals(inline(ArrayBody.of(TypeRef.of("text"))), order.fields().get("tags").type());
         assertEquals(inline(MapBody.of(TypeRef.of("text"), inline(ArrayBody.of(TypeRef.of("int32"))))),
@@ -134,7 +134,7 @@ class InlineTypeEndToEndTest {
     /** A disjoint choice written in place is derived disjoint at its slot, so an untagged value is recovered. */
     @Test
     void anInlineChoiceIsDerivedDisjoint() {
-        RecordBody order = (RecordBody) tson().resolve(SCHEMA).entries().get("order");
+        RecordBody order = (RecordBody) tson().resolve(SCHEMA).value("order");
         ChoiceBody id = (ChoiceBody) ((TypeInline) order.fields().get("id").type()).of();
         assertEquals(Optional.of(true), id.disjoint());
     }
@@ -163,7 +163,7 @@ class InlineTypeEndToEndTest {
      */
     @Test
     void eachTypeInPlaceRecordsItsConstructor() {
-        RecordBody shapes = (RecordBody) tson().resolve(SCHEMA).entries().get("shapes");
+        RecordBody shapes = (RecordBody) tson().resolve(SCHEMA).value("shapes");
         assertEquals("meta.array", inlineAt(shapes, "ids").constructor());
         assertEquals(inlineAt(shapes, "plain"), inlineAt(shapes, "ids"));
         assertEquals("meta.array", inlineAt(shapes, "bagged").constructor());
@@ -181,7 +181,7 @@ class InlineTypeEndToEndTest {
     @Test
     void theResolvedFormRoundTripsEachConstructorInBindMode() {
         Tson tson = tson();
-        RecordBody shapes = (RecordBody) tson.resolve(SCHEMA).entries().get("shapes");
+        RecordBody shapes = (RecordBody) tson.resolve(SCHEMA).value("shapes");
         String written = tson.objectWriter().toTson(shapes);
         assertTrue(written.contains("\"ids\" => { type: { of: !meta.array {"), written);
         assertTrue(written.contains("\"plain\" => { type: { of: !meta.array {"), written);
@@ -218,7 +218,7 @@ class InlineTypeEndToEndTest {
     @Test
     void theResolvedFormReadsInTreeModeUnderEachConstructor() {
         Tson tson = tson();
-        RecordBody shapes = (RecordBody) tson.resolve(SCHEMA).entries().get("shapes");
+        RecordBody shapes = (RecordBody) tson.resolve(SCHEMA).value("shapes");
         Map<String, String> constructors = Map.of("ids", "meta.array", "plain", "meta.array",
                 "bagged", "meta.array", "owner", "meta.ref", "nested", "meta.map");
         constructors.forEach((field, constructor) -> {

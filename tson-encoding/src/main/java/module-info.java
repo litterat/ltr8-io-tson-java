@@ -11,11 +11,14 @@
  *
  * <p>{@code io.ltr8.tson.encoding.plan} is the two stacks' and no consumer's: the implementation their compiles share
  * ({@code BindingTable}), strict for a compile reading data and lenient for the resolution core's, and the refusal of a
- * value entry no class binds ({@code UnboundValues}).
+ * value entry no class binds ({@code UnboundValues}). {@code io.ltr8.tson.encoding.atom} is theirs too: an atom's read
+ * and write bound to a host class, and the atom a class no schema types is read and written as, which each encoding
+ * frames in its own forms.
  */
 module io.ltr8.tson.encoding {
     exports io.ltr8.tson.encoding;
     exports io.ltr8.tson.encoding.plan to io.ltr8.tson.compiler, io.ltr8.tson.json;
+    exports io.ltr8.tson.encoding.atom to io.ltr8.tson.compiler, io.ltr8.tson.json;
 
     requires transitive io.ltr8.tson.schema;
     requires transitive io.ltr8.bind;

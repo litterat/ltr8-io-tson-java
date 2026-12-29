@@ -1,13 +1,12 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.tson.schema.atom.AtomParsers;
-import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.IdentifierGrammar;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.diagnostics.RecordDiagnostics;
 import io.ltr8.tson.base.diagnostics.SubsumptionDiagnostics;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.unicode.identifier.IdentifierProfile;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.tson.json.JsonReadContext;
@@ -86,7 +85,7 @@ final class RecordPlan {
      * member name it admits is judged under ({@link #unmatched}).
      */
     private final String nameType;
-    private final AtomType<?> nameReader;
+    private final RuntimeAtom<?, ?> nameReader;
     private final IdentifierProfile nameProfile;
 
     /** Each field group, compiled to slots once ({@link GroupPlan}). */
@@ -134,8 +133,9 @@ final class RecordPlan {
         IdentifierType identifiers = context.linked().nameType(name, body)
                 .map(type -> type instanceof IdentifierType family ? family : null)
                 .orElse(null);
-        this.nameReader = identifiers == null ? null : AtomParsers.forType(context.atoms(), identifiers).orElseThrow(() ->
-                new IllegalStateException("'" + name + "': name_type '" + nameType + "' has no reader of its own"));
+        this.nameReader = identifiers == null ? null : context.linked().compiledAtoms()
+                .atom(identifiers, Normalization.NONE).orElseThrow(() -> new IllegalStateException("'" + name
+                        + "': name_type '" + nameType + "' has no atom of its own"));
         this.nameProfile = identifiers == null ? IdentifierGrammar.PROFILE : identifiers.profile();
         for (int i = 0; i < count; i++) {
             RecordField field = fields[i];
@@ -167,7 +167,7 @@ final class RecordPlan {
                 case io.ltr8.tson.schema.meta.TypeInline inline -> {
                     schemaReaders[i] = context.readers().resolve(inline);
                     if (field.value().isPresent()) {
-                        stated[i] = FieldValue.of(context.atoms(), inline, field.value().get());
+                        stated[i] = FieldValue.of(context.linked(), inline, field.value().get());
                     }
                 }
             }

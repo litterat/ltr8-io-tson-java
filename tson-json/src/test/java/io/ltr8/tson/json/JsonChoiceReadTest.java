@@ -31,9 +31,8 @@ class JsonChoiceReadTest {
      * <p>{@code scalar_or_list} is disjoint, one variant per JSON kind, so the untagged route holds.
      * {@code shape}'s two record variants share the brace class, so it is not disjoint and the tag is
      * required. {@code unit_circle} is a subtype of a variant, reachable by tag alone. {@code loose} lists a
-     * {@code float64} still admitting {@code .nan} and the infinities, which [TSON-SCHEMA] §5.4 gives no class, so
-     * the choice is not disjoint at link time; {@code tight} is the same choice over a variant that narrowed both
-     * facets away, and is disjoint.
+     * {@code float64} and {@code tight} a float narrowing both special-value facets away; a float has no class
+     * whatever its facets, so neither choice is disjoint.
      */
     private static final String SCHEMA = """
             !!id:"https://example.test/choice-1.tn"
@@ -227,24 +226,24 @@ class JsonChoiceReadTest {
                 .refusal().code());
     }
 
-    // ── §8.3: the straddling float has no class ──────────────────────────
+    // ── §8.3: a float has no class ───────────────────────────────────────
 
     /**
-     * A {@code float64} admitting {@code .nan} and the infinities has values that encode as JSON strings, so
-     * [TSON-SCHEMA] §5.4 gives it no class: the choice links {@code disjoint: false} and the tag is required.
+     * A float is carried as a JSON number or a JSON string whatever its facets, so it has no class: the choice links
+     * {@code disjoint: false} and the tag is required, narrowed or not.
      */
     @Test
-    void anApproximateVariantAdmittingSpecialsMakesTheChoiceNotDisjoint() {
-        Diagnostic refusal = read("loose", "1.5").refusal();
-        assertEquals(Diagnostic.Code.TYPE_MISMATCH, refusal.code());
-        assertTrue(refusal.message().contains("$type"), "the untagged route must be unavailable: " + refusal.message());
-    }
-
-    /** Narrowing both facets to false confines the family to JSON numbers, restoring its class and the route. */
-    @Test
-    void narrowingTheFacetsRestoresTheUntaggedRoute() {
-        assertEquals("1.5", read("tight", "1.5").accepted().toString());
-        assertEquals("\"hi\"", read("tight", "\"hi\"").accepted().toString());
+    void anApproximateVariantMakesTheChoiceNotDisjointWhateverItsFacets() {
+        for (String choice : List.of("loose", "tight")) {
+            for (String untagged : List.of("1.5", "\"hi\"")) {
+                Diagnostic refusal = read(choice, untagged).refusal();
+                assertEquals(Diagnostic.Code.TYPE_MISMATCH, refusal.code());
+                assertTrue(refusal.message().contains("$type"),
+                        "the untagged route must be unavailable: " + refusal.message());
+            }
+        }
+        assertEquals("1.5", read("tight", """
+                {"$type": "strict", "$value": 1.5}""").accepted().toString());
     }
 
     /** A tag still reads at the non-disjoint choice: {@code disjoint} gates the untagged route, never the tag. */

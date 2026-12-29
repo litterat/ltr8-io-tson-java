@@ -345,7 +345,7 @@ class TsonSchemaLinkerTest {
     void acceptsANonDisjointChoiceThatAssertsNothing() {
         TsonSchema linked = TsonSchemaLinker.link(schemaOf(nonDisjointChoice()), NO_IMPORTS);
 
-        assertEquals(Optional.of(false), ((ChoiceBody) linked.entries().get("contact")).disjoint());
+        assertEquals(Optional.of(false), ((ChoiceBody) linked.value("contact")).disjoint());
     }
 
     /** A verified assertion is silent -- distinct discrimination classes, so the derivation returns true. */
@@ -357,7 +357,7 @@ class TsonSchemaLinkerTest {
         entries.put("contact", choiceEntry(new ChoiceBody(List.of(TypeRef.of("label"), TypeRef.of("count")))));
 
         TsonSchema linked = TsonSchemaLinker.link(schemaOf(entries, disjointOn("contact")), NO_IMPORTS);
-        assertEquals(Optional.of(true), ((ChoiceBody) linked.entries().get("contact")).disjoint());
+        assertEquals(Optional.of(true), ((ChoiceBody) linked.value("contact")).disjoint());
     }
 
     /**
@@ -407,7 +407,7 @@ class TsonSchemaLinkerTest {
         entries.put("contact", choiceEntry(new ChoiceBody(List.of(TypeRef.of("even"), TypeRef.of("small")))));
 
         TsonSchema linked = TsonSchemaLinker.link(schemaOf(entries), NO_IMPORTS); // no exception
-        assertEquals(Optional.of(false), ((ChoiceBody) linked.entries().get("contact")).disjoint());
+        assertEquals(Optional.of(false), ((ChoiceBody) linked.value("contact")).disjoint());
     }
 
     /** §5.4: a variant MUST NOT resolve to {@code void} -- {@code (T | void)} spells optionality as a choice. */
@@ -461,9 +461,9 @@ class TsonSchemaLinkerTest {
         TsonSchema linked = TsonSchemaLinker.link(schemaOf(entries,
                 Map.of("parent", EntryFacts.at(position).withAnnotations(doc))), NO_IMPORTS);
 
-        assertEquals(List.of("child"), TypeChain.subtypesOf(linked.entries().get("parent")));
-        assertEquals(position, linked.positionOf("parent"));
-        assertEquals(doc, linked.factsOf("parent").annotations());
+        assertEquals(List.of("child"), TypeChain.subtypesOf(linked.value("parent")));
+        assertEquals(position, linked.entry("parent").flatMap(Entry::position));
+        assertEquals(doc, linked.entries().get("parent").facts().annotations());
     }
 
     @Test
@@ -562,9 +562,9 @@ class TsonSchemaLinkerTest {
         TsonSchema result = TsonSchemaLinker.link(schemaOf(entries), NO_IMPORTS);
 
         assertEquals(Set.of("success_response", "failure_response"),
-                Set.copyOf(TypeChain.subtypesOf(result.entries().get("response"))));
-        assertTrue(TypeChain.subtypesOf(result.entries().get("success_response")).isEmpty());
-        assertTrue(TypeChain.subtypesOf(result.entries().get("token")).isEmpty());
+                Set.copyOf(TypeChain.subtypesOf(result.value("response"))));
+        assertTrue(TypeChain.subtypesOf(result.value("success_response")).isEmpty());
+        assertTrue(TypeChain.subtypesOf(result.value("token")).isEmpty());
     }
 
     @Test
@@ -580,8 +580,8 @@ class TsonSchemaLinkerTest {
 
         TsonSchema result = TsonSchemaLinker.link(schemaOf(entries), NO_IMPORTS);
 
-        assertEquals(Set.of("mid", "leaf"), Set.copyOf(TypeChain.subtypesOf(result.entries().get("top"))));
-        assertEquals(Set.of("leaf"), Set.copyOf(TypeChain.subtypesOf(result.entries().get("mid"))));
+        assertEquals(Set.of("mid", "leaf"), Set.copyOf(TypeChain.subtypesOf(result.value("top"))));
+        assertEquals(Set.of("leaf"), Set.copyOf(TypeChain.subtypesOf(result.value("mid"))));
     }
 
     @Test
@@ -607,7 +607,7 @@ class TsonSchemaLinkerTest {
 
         // This importer's own merged view: the pre-existing subtype plus the newly-local one.
         assertEquals(Set.of("imported_child", "local_child"),
-                Set.copyOf(TypeChain.subtypesOf(result.entries().get("imported_base"))));
+                Set.copyOf(TypeChain.subtypesOf(result.value("imported_base"))));
 
         // The originally-registered "imported" schema itself is untouched -- it never learns of local_child.
         assertEquals(Set.of("imported_child"), Set.copyOf(TypeChain.subtypesOf(imported.entries().get("imported_base"))));

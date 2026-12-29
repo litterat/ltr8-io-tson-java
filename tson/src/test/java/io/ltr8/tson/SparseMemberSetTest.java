@@ -90,7 +90,7 @@ class SparseMemberSetTest {
     void anAdmittedValueStillReadsBackAsWritten() {
         // The set decides admission; it never rewrites the value to whichever spelling the schema used.
         TsonValue read = tson().treeReader().read("!!import:\"" + ID + "\"\n!listing { p: 0x50  q: 2.5 }");
-        assertEquals(BigInteger.valueOf(80), read.at("/p").as(BigInteger.class).orElseThrow());
+        assertEquals(BigInteger.valueOf(80), read.at("/p").asBigInteger().orElseThrow());
         assertEquals(new BigDecimal("2.5"), read.at("/q").as(BigDecimal.class).orElseThrow());
     }
 

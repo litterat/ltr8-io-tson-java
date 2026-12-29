@@ -2,6 +2,7 @@ package io.ltr8.tson.compiler;
 
 import io.ltr8.tson.base.SchemaReference;
 import io.ltr8.tson.base.SchemaValidationException;
+import io.ltr8.tson.schema.Entry;
 import io.ltr8.tson.schema.TsonBundledSchemas;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.compiler.resolver.KindMembers;
@@ -64,7 +65,7 @@ class KindMembersTest {
     }
 
     private static RefBody kind(TsonSchema linked, String name) {
-        return assertInstanceOf(RefBody.class, linked.entries().get(name));
+        return assertInstanceOf(RefBody.class, linked.value(name));
     }
 
     private static final String IDS = """
@@ -94,7 +95,7 @@ class KindMembersTest {
                   order    => { id: meta.ref<uuid_type> }
                 }
                 """);
-        RecordBody order = assertInstanceOf(RecordBody.class, linked.entries().get("order"));
+        RecordBody order = assertInstanceOf(RecordBody.class, linked.value("order"));
         // `meta.ref<C>` at a field is the reference written in place, linked where it stands.
         RefBody inline = assertInstanceOf(RefBody.class,
                 assertInstanceOf(io.ltr8.tson.schema.meta.TypeInline.class, order.fields().get("id").type()).of());
@@ -462,7 +463,7 @@ class KindMembersTest {
 
     @Test
     void theResolvedFormWritesTheMembers() {
-        Namespace<Top> entries = link(IDS).entries();
+        Namespace<Top> entries = link(IDS).asSchemaValue();
 
         assertEquals(List.of("customer_id", "stock_id", "uuid", "v4_stock_id"),
                 ((RefBody) entries.get("any_id")).memberNames());
@@ -519,10 +520,10 @@ class KindMembersTest {
                 }
                 """);
 
-        assertTrue(KindMembers.isMember("spaced", "unicode.identifier_type", linked.entries()::get,
-                linked::constructorOf, name -> null));
+        assertTrue(KindMembers.isMember("spaced", "unicode.identifier_type", linked::value,
+                name -> linked.entry(name).map(Entry::constructor), name -> null));
         assertEquals(List.of("New York", "Sydney"), ((io.ltr8.tson.schema.meta.EnumBody)
-                linked.entries().get("cities")).members());
+                linked.value("cities")).members());
     }
 
     /**

@@ -14,6 +14,7 @@ import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.resolved.TsonResolvedSchema;
 import io.ltr8.tson.schema.meta.ArrayBody;
 import io.ltr8.tson.schema.meta.EnumBody;
+import io.ltr8.tson.numeric.schema.IntegerSize;
 import io.ltr8.tson.numeric.schema.IntegerType;
 import io.ltr8.tson.schema.meta.RecordBody;
 import io.ltr8.tson.schema.meta.RecordField;
@@ -25,7 +26,6 @@ import io.ltr8.tson.schema.meta.Type;
 import io.ltr8.tson.compiler.AsLinked;
 import io.ltr8.tson.bundled.BundledLibraries;
 import org.junit.jupiter.api.Test;
-import java.math.BigInteger;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,26 +54,20 @@ class RecordBindReaderTest {
     }
 
     @Test
-    void textTypeNarrowsTheSchemasArbitraryPrecisionIntegerDownToTheRealFieldsIntWidth() {
-        // min_length/max_length are the schema's own unconstrained `integer` atom (natural host
-        // type BigInteger), but TextType.minLength/maxLength are Optional<Long> -- this is
-        // exactly the narrowing path NumberNarrowing exists for.
-        //
-        // A standalone schema with "text_type"'s own real field shape but no subtypes -- the real
-        // the kernel entry also carries uri_type/regex_type/email_type as subtypes (see
-        // constructorFlaggedTypeWithRealSubtypesDispatchesToTheNamedSubtype below for that
-        // dispatch itself); this test isolates the narrowing behavior specifically.
+    void textTypeBindsTheSchemasInt64LengthsToTheModelsLongs() {
+        // A standalone schema with text_type's own field shape but no subtypes: the kernel entry also carries
+        // subtypes, which constructorFlaggedTypeWithRealSubtypesDispatchesToTheNamedSubtype covers.
         Map<String, Top> entries = new LinkedHashMap<>();
-        entries.put("integer", IntegerType.UNCONSTRAINED);
+        entries.put("int64", new IntegerType(new IntegerSize(64, true)));
         entries.put("text", TextType.UNCONSTRAINED);
         entries.put("unicode.text_member_set", ArrayBody.of(TypeRef.of("text")));
         entries.put("normalization", new EnumBody(
                 List.of("NONE", "NFC", "NFKC", "NFKC_CASEFOLD")));
         entries.put("unicode.text_type", RecordBody.of(RecordBody.fieldMap(
                 KernelChainFields.chainField(entries),
-                Map.entry("min_length", RecordField.optionalVoidable(TypeRef.of("integer"))),
-                Map.entry("max_length", RecordField.optionalVoidable(TypeRef.of("integer"))),
-                Map.entry("length", RecordField.optionalVoidable(TypeRef.of("integer"))),
+                Map.entry("min_length", RecordField.optionalVoidable(TypeRef.of("int64"))),
+                Map.entry("max_length", RecordField.optionalVoidable(TypeRef.of("int64"))),
+                Map.entry("length", RecordField.optionalVoidable(TypeRef.of("int64"))),
                 Map.entry("pattern", RecordField.optionalVoidable(TypeRef.of("text"))),
                 Map.entry("members", RecordField.optionalVoidable(TypeRef.of("unicode.text_member_set"))),
                 Map.entry("normalization", RecordField.defaulted(TypeRef.of("normalization"),
@@ -89,27 +83,20 @@ class RecordBindReaderTest {
         assertEquals(new TextType(Optional.of(3L), Optional.of(10L), Optional.empty(), Optional.empty()), textType);
     }
 
-    /**
-     * A FIXED field's check has to compare like with like. Bind mode narrows {@code precomputedValue} in
-     * place -- here the schema's own {@code integer} atom gives a {@link BigInteger} while {@code
-     * TextType.minLength} is an {@code Optional<Integer>} -- so comparing a freshly-parsed token against
-     * the narrowed copy would report every conforming document as contradicting its own schema. The check
-     * keeps the raw value and the pre-rebind parser for exactly that reason; this pins both directions.
-     */
     @Test
-    void aFixedFieldChecksTheWrittenValueAgainstTheRawSchemaValueNotTheNarrowedOne() {
+    void aBoundFixedFieldAcceptsItsValueInjectsItWhenOmittedAndRefusesAnother() {
         Map<String, Top> entries = new LinkedHashMap<>();
-        entries.put("integer", IntegerType.UNCONSTRAINED);
+        entries.put("int64", new IntegerType(new IntegerSize(64, true)));
         entries.put("text", TextType.UNCONSTRAINED);
         entries.put("unicode.text_member_set", ArrayBody.of(TypeRef.of("text")));
         entries.put("normalization", new EnumBody(
                 List.of("NONE", "NFC", "NFKC", "NFKC_CASEFOLD")));
         entries.put("unicode.text_type", RecordBody.of(RecordBody.fieldMap(
                 KernelChainFields.chainField(entries),
-                Map.entry("min_length", RecordField.fixed(TypeRef.of("integer"), new io.ltr8.tson.schema.meta.Token("3",
+                Map.entry("min_length", RecordField.fixed(TypeRef.of("int64"), new io.ltr8.tson.schema.meta.Token("3",
                         io.ltr8.tson.schema.meta.Token.Form.UNQUOTED))),
-                Map.entry("max_length", RecordField.optionalVoidable(TypeRef.of("integer"))),
-                Map.entry("length", RecordField.optionalVoidable(TypeRef.of("integer"))),
+                Map.entry("max_length", RecordField.optionalVoidable(TypeRef.of("int64"))),
+                Map.entry("length", RecordField.optionalVoidable(TypeRef.of("int64"))),
                 Map.entry("pattern", RecordField.optionalVoidable(TypeRef.of("text"))),
                 Map.entry("members", RecordField.optionalVoidable(TypeRef.of("unicode.text_member_set"))),
                 Map.entry("normalization", RecordField.defaulted(TypeRef.of("normalization"),
@@ -119,15 +106,12 @@ class RecordBindReaderTest {
                         List.of(), entries, new TsonSchemaRegistry(ProcessorConfig.defaults(), BundledLibraries.LIBRARIES)),
                 ValueReaderFactoryRegistry.bind(BundledLibraries.schemaModelContext()));
 
-        // stating the fixed value is fine, and the bound field still gets the narrowed Integer
         TextType stated = assertInstanceOf(TextType.class,
                 compiled.get("unicode.text_type").read(TestDocuments.document("{ min_length: 3 }")));
         assertEquals(Optional.of(3L), stated.minLength());
-        // omitting it injects the same thing
         TextType omitted = assertInstanceOf(TextType.class,
                 compiled.get("unicode.text_type").read(TestDocuments.document("{}")));
         assertEquals(Optional.of(3L), omitted.minLength());
-        // and contradicting it is still caught
         ReadException thrown = assertThrows(ReadException.class,
                 () -> compiled.get("unicode.text_type").read(TestDocuments.document("{ min_length: 4 }")));
         assertTrue(thrown.getMessage().contains("cannot be given another value"), thrown.getMessage());
@@ -168,16 +152,16 @@ class RecordBindReaderTest {
         // own subtypes, so an explicit !email_type value at a text_type-typed position silently read
         // as a TextType, never dispatching to EmailType at all.
         Map<String, Top> entries = new LinkedHashMap<>();
-        entries.put("integer", IntegerType.UNCONSTRAINED);
+        entries.put("int64", new IntegerType(new IntegerSize(64, true)));
         entries.put("text", TextType.UNCONSTRAINED);
         entries.put("unicode.text_member_set", ArrayBody.of(TypeRef.of("text")));
         entries.put("normalization", new EnumBody(
                 List.of("NONE", "NFC", "NFKC", "NFKC_CASEFOLD")));
         entries.put("unicode.text_type", ((Type) (RecordBody.of(RecordBody.fieldMap(
                         KernelChainFields.chainField(entries),
-                        Map.entry("min_length", RecordField.optionalVoidable(TypeRef.of("integer"))),
-                        Map.entry("max_length", RecordField.optionalVoidable(TypeRef.of("integer"))),
-                        Map.entry("length", RecordField.optionalVoidable(TypeRef.of("integer"))),
+                        Map.entry("min_length", RecordField.optionalVoidable(TypeRef.of("int64"))),
+                        Map.entry("max_length", RecordField.optionalVoidable(TypeRef.of("int64"))),
+                        Map.entry("length", RecordField.optionalVoidable(TypeRef.of("int64"))),
                         Map.entry("pattern", RecordField.optionalVoidable(TypeRef.of("text"))),
                         Map.entry("members", RecordField.optionalVoidable(TypeRef.of("unicode.text_member_set"))),
                         Map.entry("normalization", RecordField.defaulted(TypeRef.of("normalization"),
@@ -188,9 +172,9 @@ class RecordBindReaderTest {
         // which is the same trap CLAUDE.md records against UriType/RegexType, caught at the fixture instead.
         entries.put("net.email_type", ((Type) (RecordBody.of(RecordBody.fieldMap(
                         KernelChainFields.chainField(entries),
-                        Map.entry("min_length", RecordField.optionalVoidable(TypeRef.of("integer"))),
-                        Map.entry("max_length", RecordField.optionalVoidable(TypeRef.of("integer"))),
-                        Map.entry("length", RecordField.optionalVoidable(TypeRef.of("integer"))),
+                        Map.entry("min_length", RecordField.optionalVoidable(TypeRef.of("int64"))),
+                        Map.entry("max_length", RecordField.optionalVoidable(TypeRef.of("int64"))),
+                        Map.entry("length", RecordField.optionalVoidable(TypeRef.of("int64"))),
                         Map.entry("pattern", RecordField.optionalVoidable(TypeRef.of("text"))),
                         Map.entry("members", RecordField.optionalVoidable(TypeRef.of("unicode.text_member_set"))),
                         Map.entry("normalization", RecordField.defaulted(TypeRef.of("normalization"),

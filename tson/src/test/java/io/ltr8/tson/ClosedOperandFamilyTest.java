@@ -65,10 +65,10 @@ class ClosedOperandFamilyTest {
     void theMemberIsIndexedUnderTheFamilyBaseItComposes() {
         TsonSchema linked = BundledTson.of().resolve(schema("cof1", SEALED));
 
-        assertEquals(java.util.List.of("cat", "dog"), TypeChain.subtypesOf(linked.entries().get("pet")),
+        assertEquals(java.util.List.of("cat", "dog"), TypeChain.subtypesOf(linked.value("pet")),
                 "the base's members are the declarations that compose it");
-        assertTrue(TypeChain.supertypesOf(linked.entries().get("dog")).contains("pet"),
-                () -> "dog IS-A pet: " + TypeChain.supertypesOf(linked.entries().get("dog")));
+        assertTrue(TypeChain.supertypesOf(linked.value("dog")).contains("pet"),
+                () -> "dog IS-A pet: " + TypeChain.supertypesOf(linked.value("dog")));
     }
 
     /** SEALED dispatches on the discriminator, so the member needs no tag. */

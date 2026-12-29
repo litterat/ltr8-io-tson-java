@@ -127,7 +127,7 @@ class ImportedHeadSelectionTest {
         Tson tson = tson(document);
         assertEquals(List.of(), tson.validateSchema(document));
         ValueEntry s = assertInstanceOf(ValueEntry.class,
-                tson.treeRegistry().core().resolveLinked("https://example.test/steps.tn").entries().get("s"));
+                tson.treeRegistry().core().resolveLinked("https://example.test/steps.tn").value("s"));
         assertInstanceOf(TsonRecord.class, s.value());
     }
 

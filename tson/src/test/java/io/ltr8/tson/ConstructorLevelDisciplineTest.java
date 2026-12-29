@@ -66,7 +66,7 @@ class ConstructorLevelDisciplineTest {
                   composed => c & { extra: meta.identifier }
                 }
                 """;
-        var entries = BundledTson.of().resolve(source).entries();
+        var entries = BundledTson.of().resolve(source).asSchemaValue();
 
         assertTrue(TypeChain.supertypesOf(entries.get("c")).contains("meta.top"), "the base-kind composition");
         assertTrue(TypeChain.supertypesOf(entries.get("composed")).contains("meta.top"),

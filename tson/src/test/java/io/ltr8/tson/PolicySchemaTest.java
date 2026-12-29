@@ -32,7 +32,7 @@ class PolicySchemaTest {
     @Test
     void restrictionLevelMirrorsTokenPolicyLevel() {
         EnumBody declared = assertInstanceOf(EnumBody.class, PolicyTson.of().bindRegistry().core()
-                .resolveLinked(TsonPolicy.ID).entries().get("policy.restriction_level"));
+                .resolveLinked(TsonPolicy.ID).value("policy.restriction_level"));
 
         assertEquals(Arrays.stream(RestrictionLevel.values()).map(Enum::name).toList(), declared.members());
     }
@@ -41,7 +41,7 @@ class PolicySchemaTest {
     @Test
     void theTokenPolicyRecordCarriesThePolicysName() {
         var entries = PolicyTson.of().bindRegistry().core().resolveLinked(TsonPolicy.ID)
-                .entries();
+                .asSchemaValue();
 
         assertTrue(entries.containsKey("policy.token_policy"), entries::toString);
         assertFalse(entries.containsKey("policy.script_policy"), entries::toString);

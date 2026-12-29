@@ -9,9 +9,15 @@ import io.ltr8.tson.schema.TsonLibrary;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.TsonSchemaRegistry;
 import io.ltr8.tson.schema.atom.AtomLibrary;
-import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.AtomMethods;
+import io.ltr8.tson.schema.atom.AtomTypeConstructor;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.CompiledAtoms;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
+import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.Top;
+import io.ltr8.tson.schema.meta.TypeChain;
+import io.ltr8.bind.annotation.Typename;
 import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.tree.TsonAtom;
 import io.ltr8.tson.tree.TsonValue;
@@ -33,58 +39,107 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Each engine asks the vocabulary it was given, never the standard one: a linker check judges two values by the
- * registry's identities, a schemaless read finds a type-ref's name and compares its map keys in the registry's
- * vocabulary, and a writer writes the host classes its vocabulary declares. Each vocabulary here differs from the
+ * atom the registry's constructor builds, a schemaless read finds a type-ref's name and compares its map keys in the
+ * registry's vocabulary, and a writer writes the host classes its vocabulary declares. Each vocabulary here differs from the
  * standard one in exactly what the case observes.
  */
 class RegistryVocabularyTest {
 
     /** A host class the standard vocabulary knows nothing of. */
-    record Word(String text) {
+    public record Word(String text) {
     }
 
-    private static final AtomType<Word> WORD = new AtomType<>() {
+    /** The definition a {@code word} is an instance of. */
+    @Typename(name = "word_type")
+    public record WordType(TypeChain chain) implements Atom {
 
         @Override
-        public Optional<AtomType<?>> boundTo(Class<?> target) {
-            return target == Word.class ? Optional.of(this) : Optional.empty();
+        public WordType withChain(TypeChain chain) {
+            return new WordType(chain);
+        }
+    }
+
+    public static final class WordConstructor extends AtomTypeConstructor<WordType, WordAtom> {
+
+        private WordConstructor(AtomMethods<WordAtom> methods) {
+            super(WordType.class, methods);
+        }
+
+        static Builder<WordType, WordAtom> builder() {
+            return builder(AtomMethods.stated(WordAtom.class).atom(WordAtom.class, Word.class), WordConstructor::new);
         }
 
         @Override
-        public Word read(String text) {
-            return new Word(text);
+        public WordAtom construct(WordType definition) {
+            return new WordAtom(definition, methods());
+        }
+    }
+
+    public static final class WordAtom extends RuntimeAtom<WordType, Word> {
+
+        private WordAtom(WordType definition, AtomMethods<WordAtom> methods) {
+            super(definition, methods);
         }
 
         @Override
-        public String write(Word value) {
-            return value.text();
-        }
-    };
-
-    private static final AtomType<String> TEXT = new AtomType<>() {
-
-        @Override
-        public Optional<AtomType<?>> boundTo(Class<?> target) {
-            return target == String.class ? Optional.of(this) : Optional.empty();
+        public Word read(CharSequence text, int begin, int end) {
+            return new Word(text.subSequence(begin, end).toString());
         }
 
         @Override
-        public String read(String text) {
-            return text;
+        public void write(StringBuilder sink, Word value) {
+            sink.append(value.text());
+        }
+    }
+
+    /** An identifier family whose names compare as one where they differ only in case. */
+    public static final class CaselessConstructor extends AtomTypeConstructor<IdentifierType, CaselessAtom> {
+
+        private CaselessConstructor(AtomMethods<CaselessAtom> methods) {
+            super(IdentifierType.class, methods);
+        }
+
+        static Builder<IdentifierType, CaselessAtom> builder() {
+            return builder(AtomMethods.stated(CaselessAtom.class).atom(CaselessAtom.class, String.class),
+                    CaselessConstructor::new);
         }
 
         @Override
-        public String write(String value) {
-            return value;
+        public CaselessAtom construct(IdentifierType definition) {
+            return new CaselessAtom(definition, methods());
         }
-    };
+    }
+
+    public static final class CaselessAtom extends RuntimeAtom<IdentifierType, String> {
+
+        private CaselessAtom(IdentifierType definition, AtomMethods<CaselessAtom> methods) {
+            super(definition, methods);
+        }
+
+        @Override
+        public String read(CharSequence text, int begin, int end) {
+            return text.subSequence(begin, end).toString();
+        }
+
+        @Override
+        public void write(StringBuilder sink, String value) {
+            sink.append(value);
+        }
+
+        @Override
+        protected Object key(String value) {
+            return value.toLowerCase(Locale.ROOT);
+        }
+    }
 
     /** {@code word} names {@link Word}, and two words compare as one where they differ only in case. */
     private static final TsonLibrary WORDS_LIBRARY = TsonLibrary.of("https://example.test/words.tn", "0".repeat(64),
                     () -> {
                         throw new AssertionError("no root is linked from this library");
                     })
-            .atom("word", Word.class, AtomLibrary.Content.STRING, WORD)
+            .scalar(Word.class)
+            .constructor(WordConstructor.builder())
+            .instance("word", new WordType(TypeChain.EMPTY))
             .identity(Word.class, word -> word.text().toLowerCase(Locale.ROOT))
             .build();
 
@@ -93,7 +148,7 @@ class RegistryVocabularyTest {
     }
 
     @Test
-    void anEnumsMembersAreOneIdentifierWhereTheVocabularyComparesThemAsOne() {
+    void anEnumsMembersAreOneIdentifierWhereTheirNameTypesAtomComparesThemAsOne() {
         String id = "https://example.test/colours.tn";
         TsonSchema linked = BundledLibraries.registry(BundledLibraries.schemaModelContext(),
                 uri -> {
@@ -109,14 +164,13 @@ class RegistryVocabularyTest {
                     }
                     throw new IllegalStateException("unexpected fetch: " + uri);
                 }).resolveLinked(id);
-        AtomVocabulary caseless = AtomVocabulary.of(List.of(AtomLibrary.declaredBy("caseless.tn")
-                .family(IdentifierType.class, body -> TEXT)
-                .identity(String.class, text -> text.toLowerCase(Locale.ROOT))
-                .build()));
-        Map<String, Top> merged = linked.entries().entries();
+        AtomLibrary.Builder library = AtomLibrary.declaredBy("caseless.tn");
+        library.constructors().constructor(CaselessConstructor.builder());
+        AtomVocabulary caseless = AtomVocabulary.of(List.of(library.build()));
+        Map<String, Top> merged = linked.asSchemaValue().entries();
 
-        List<EnumLabels.Violation> violations = EnumLabels.check(caseless, merged, Map.of(), Set.of("colour"),
-                merged::get);
+        List<EnumLabels.Violation> violations = EnumLabels.check(new CompiledAtoms(caseless), merged, Map.of(),
+                Set.of("colour"), merged::get);
 
         assertEquals(1, violations.size(), violations.toString());
         assertTrue(violations.getFirst().message().contains("members 'red' and 'Red' are one identifier"),

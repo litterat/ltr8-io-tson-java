@@ -49,6 +49,8 @@ class JsonAtomReadTest {
               colour     => !enum [ RED GREEN BLUE ]
               words      => !unicode.identifier_type { continue_add: "-"  medial: " " }
               activity   => !meta.enum_type { name_type: words  members: [sedentary "lightly active"] }
+              digits     => !unicode.identifier_type { start_add: "0123456789" }
+              port       => !meta.enum_type { name_type: digits  members: ["80" "443"] }
               country    => !text ^ { length: 2  members: ["AU" "NZ"] }
               flag       => boolean
               nothing    => void
@@ -255,7 +257,18 @@ class JsonAtomReadTest {
         assertEquals(Boolean.TRUE, read("flag", "\"true\"").accepted());
         assertEquals(Boolean.FALSE, read("flag", "\"false\"").accepted());
         assertEquals(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, read("flag", "\"yes\"").refusal().code());
-        assertEquals(Diagnostic.Code.TYPE_MISMATCH, read("flag", "1").refusal().code());
+        // A number's lexeme is content too, and `1` spells no member; only a value with no content is the wrong form.
+        assertEquals(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, read("flag", "1").refusal().code());
+        assertEquals(Diagnostic.Code.TYPE_MISMATCH, read("flag", "[]").refusal().code());
+    }
+
+    /** §5.2: a member whose token is number-class is read from a JSON number, matched on the number's lexeme. */
+    @Test
+    void anEnumMatchesANumbersLexemeAgainstItsMembers() {
+        assertEquals("443", read("port", "443").accepted());
+        assertEquals("443", read("port", "\"443\"").accepted());
+        assertEquals(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, read("port", "8080").refusal().code());
+        assertEquals(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, read("colour", "1").refusal().code());
     }
 
     // ── §5.7 void ──────────────────────────────────────────────

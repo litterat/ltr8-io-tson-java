@@ -7,7 +7,7 @@ import io.ltr8.tson.compiler.TsonDataStream;
 import io.ltr8.tson.compiler.TsonReadContext;
 import io.ltr8.tson.compiler.ast.TokenValue;
 import io.ltr8.tson.schema.atom.AtomRefusal;
-import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.tson.schema.atom.AtomTypeException;
 import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.compiler.atom.ValueParser;
@@ -107,7 +107,7 @@ public final class SchemalessTreeReader {
         List<TsonAnnotation> annotations = AnnotationCapture.annotations(ctx, AnnotationTypes.UNVALIDATED, this);
         Optional<String> typeRef = EventSkip.typeRef(ctx);
         TsonEvent e = ctx.peek();
-        Optional<AtomType<?>> atom = checkTypeRef(ctx, typeRef, e);
+        Optional<RuntimeAtom<?, ?>> atom = checkTypeRef(ctx, typeRef, e);
         return switch (e) {
             case RecordStart ignored -> readRecord(ctx, typeRef, annotations);
             case MapStart ignored -> readMap(ctx, typeRef, annotations);
@@ -134,12 +134,12 @@ public final class SchemalessTreeReader {
      * name sits on a container (all three reported unless preserved, and all three then read structurally,
      * so a collecting read still descends into whatever was actually written).
      */
-    private Optional<AtomType<?>> checkTypeRef(TsonReadContext ctx, Optional<String> typeRef, TsonEvent core) {
+    private Optional<RuntimeAtom<?, ?>> checkTypeRef(TsonReadContext ctx, Optional<String> typeRef, TsonEvent core) {
         if (typeRef.isEmpty()) {
             return Optional.empty();
         }
         String name = typeRef.get();
-        Optional<AtomType<?>> atom = atoms.forName(name);
+        Optional<RuntimeAtom<?, ?>> atom = atoms.instance(name);
         if (atom.isEmpty()) {
             if (!preserveUnknownTypeRefs) {
                 TypeTagCheck.unknown(ctx, name);
@@ -233,7 +233,7 @@ public final class SchemalessTreeReader {
      * {@code _}, which is never a token and reaches the tree through its own event.
      */
     private TsonValue leaf(TsonReadContext ctx, TokenEvent token, Optional<String> typeRef,
-                           Optional<AtomType<?>> atom, List<TsonAnnotation> annotations) {
+                           Optional<RuntimeAtom<?, ?>> atom, List<TsonAnnotation> annotations) {
         TokenValue tokenValue = new TokenValue(token.text(), token.form());
         Object value;
         if (atom.isPresent()) {

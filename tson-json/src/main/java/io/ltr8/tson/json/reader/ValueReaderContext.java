@@ -3,6 +3,7 @@ package io.ltr8.tson.json.reader;
 import io.ltr8.tson.encoding.TsonTypeBinding;
 import io.ltr8.tson.encoding.plan.BindingTable;
 import io.ltr8.tson.json.JsonSchemaLocation;
+import io.ltr8.tson.schema.Entry;
 import io.ltr8.tson.schema.TsonSchema;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.Top;
@@ -74,11 +75,11 @@ public record ValueReaderContext(TsonSchema linked, TypeReaderResolver readers,
 
     /**
      * Where {@code name}'s declaration sits, for a reader to offer as it begins reading. The identity comes
-     * from {@code entryOrigins}, so a declaration flattened in by an {@code !!import} carries the schema that
+     * from the entry's origin, so a declaration flattened in by an {@code !!import} carries the schema that
      * actually declares it rather than the one that imported it.
      */
     public JsonSchemaLocation locationOf(String name) {
-        return JsonSchemaLocation.of(linked.originOf(name), name, linked.positionOf(name));
+        return JsonSchemaLocation.of(linked.originOf(name), name, linked.entry(name).flatMap(Entry::position));
     }
 
     /**
@@ -97,7 +98,7 @@ public record ValueReaderContext(TsonSchema linked, TypeReaderResolver readers,
     public List<String> instantiableSubtypesOf(String name, Top definition) {
         return subtypesOf(name, definition).stream()
                 .filter(subtype -> {
-                    io.ltr8.tson.schema.meta.Top entry = linked.entries().get(subtype);
+                    io.ltr8.tson.schema.meta.Top entry = linked.value(subtype);
                     return switch (entry) {
                         case io.ltr8.tson.schema.meta.RecordBody record ->
                                 record.extension() != io.ltr8.tson.schema.meta.RecordExtensionType.ABSTRACT;

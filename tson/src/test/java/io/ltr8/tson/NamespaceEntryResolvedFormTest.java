@@ -58,7 +58,7 @@ class NamespaceEntryResolvedFormTest {
     @Test
     void aNamespaceEntryWritesAsWrittenAndReadsBackAsANamespace() {
         Tson tson = tson();
-        Top myapi = tson.resolve(SCHEMA).entries().get("myapi");
+        Top myapi = tson.resolve(SCHEMA).value("myapi");
 
         String written = tson.objectWriter().toTson(myapi);
         assertEquals("!api { get_orders => { response: order_list } place_order => { request: order response: order } }",

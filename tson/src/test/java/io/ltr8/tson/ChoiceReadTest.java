@@ -10,6 +10,7 @@ import io.ltr8.tson.tree.TsonValue;
 import io.ltr8.tson.bundled.BundledTson;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -133,11 +134,12 @@ class ChoiceReadTest {
         assertTrue(e.getMessage().contains("§5.4"), e.getMessage());
     }
 
-    // ---------------------------------------------------------------- §5.4's straddling float
+    // ---------------------------------------------------------------- the classless float
 
     /**
-     * {@code loose} lists core's {@code float64} as declared, which admits NaN and the infinities and so has no
-     * class ([TSON-SCHEMA] §5.4); {@code tight} lists a float narrowing both facets, which keeps {@code number}.
+     * {@code loose} lists {@code float64} as declared and {@code tight} a float narrowing {@code allow_nan} and
+     * {@code allow_infinity} to false: a float is carried as a number or a string whatever its facets, so neither has
+     * a class and both choices need the tag.
      */
     private static final String STRADDLING = """
             !!id:"https://example.test/choice-straddling.tn"
@@ -157,20 +159,20 @@ class ChoiceReadTest {
     }
 
     private static boolean disjoint(TsonSchema linked, String name) {
-        return ((ChoiceBody) linked.entries().get(name)).disjoint().orElseThrow();
+        return ((ChoiceBody) linked.value(name)).disjoint().orElseThrow();
     }
 
     @Test
-    void aChoiceListingAFloatAdmittingSpecialsIsNotDisjoint() {
+    void aChoiceListingAFloatIsNotDisjointWhateverItsFacets() {
         TsonSchema linked = BundledTson.of().resolve(STRADDLING);
 
         assertFalse(disjoint(linked, "loose"));
-        assertTrue(disjoint(linked, "tight"));
+        assertFalse(disjoint(linked, "tight"));
     }
 
     @Test
     void anUntaggedFiniteFloatAtANonDisjointChoiceNeedsItsTag() {
-        ReadException e = assertThrows(ReadException.class, () -> readHolder("1.5", "1.5"));
+        ReadException e = assertThrows(ReadException.class, () -> readHolder("1.5", "!strict 1.5"));
 
         assertEquals(Diagnostic.Code.TYPE_MISMATCH, e.diagnostic().code());
         assertTrue(e.getMessage().contains("requires an explicit type annotation"), e.getMessage());
@@ -178,7 +180,7 @@ class ChoiceReadTest {
 
     @Test
     void anUntaggedNanAtANonDisjointChoiceNeedsItsTag() {
-        ReadException e = assertThrows(ReadException.class, () -> readHolder(".nan", "1.5"));
+        ReadException e = assertThrows(ReadException.class, () -> readHolder(".nan", "!strict 1.5"));
 
         assertEquals(Diagnostic.Code.TYPE_MISMATCH, e.diagnostic().code());
         assertTrue(e.getMessage().contains("requires an explicit type annotation"), e.getMessage());
@@ -186,32 +188,36 @@ class ChoiceReadTest {
 
     @Test
     void aTaggedNanAtANonDisjointChoiceReads() {
-        TsonValue loose = readHolder("!float64 .nan", "1.5").get("loose");
+        TsonValue loose = readHolder("!float64 .nan", "!strict 1.5").get("loose");
 
         assertEquals(Optional.of("float64"), loose.typeRef());
         assertTrue(Double.isNaN(loose.asNumber().orElseThrow().doubleValue()), loose.toString());
     }
 
     @Test
-    void aNarrowedFloatKeepsItsClassSoItsChoiceReadsUntagged() {
-        TsonValue holder = readHolder("!float64 1.5", "1.5");
+    void anUntaggedValueAtTheNarrowedFloatsChoiceNeedsItsTag() {
+        for (String untagged : List.of("1.5", "\".nan\"", "\"hi\"")) {
+            ReadException e = assertThrows(ReadException.class, () -> readHolder("!float64 1.5", untagged));
 
+            assertEquals(Diagnostic.Code.TYPE_MISMATCH, e.diagnostic().code(), untagged);
+            assertTrue(e.getMessage().contains("requires an explicit type annotation"), e.getMessage());
+        }
+    }
+
+    @Test
+    void aTaggedValueAtTheNarrowedFloatsChoiceReads() {
+        TsonValue holder = readHolder("!float64 1.5", "!strict 1.5");
         assertEquals(Optional.of("strict"), holder.get("tight").typeRef());
         assertEquals(1.5, holder.get("tight").asDouble().orElseThrow());
+
+        TsonValue text = readHolder("!float64 1.5", "!text \".nan\"").get("tight");
+        assertEquals(Optional.of("text"), text.typeRef());
+        assertEquals(Optional.of(".nan"), text.asString());
     }
 
     @Test
-    void aQuotedNanAtTheDisjointChoiceIsText() {
-        TsonValue tight = readHolder("!float64 1.5", "\".nan\"").get("tight");
-
-        assertEquals(Optional.of("text"), tight.typeRef());
-        assertEquals(Optional.of(".nan"), tight.asString());
-    }
-
-    /** {@code .nan} is number-class, so it dispatches to {@code strict}, whose {@code allow_nan: false} refuses it. */
-    @Test
-    void anUntaggedNanAtTheDisjointChoiceIsRefusedByTheNarrowedFloat() {
-        ReadException e = assertThrows(ReadException.class, () -> readHolder("!float64 1.5", ".nan"));
+    void aTaggedNanIsRefusedByTheNarrowedFloat() {
+        ReadException e = assertThrows(ReadException.class, () -> readHolder("!float64 1.5", "!strict .nan"));
 
         assertEquals(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, e.diagnostic().code());
         assertTrue(e.getMessage().contains("allow_nan: false"), e.getMessage());

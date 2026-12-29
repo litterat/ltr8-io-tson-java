@@ -70,7 +70,7 @@ class OpenOperandCompositionTest {
                 () -> "no declaration names box<text>, so there is no entry for it: "
                         + compiled.schema().entries().keySet());
 
-        Top c = compiled.schema().entries().get("c");
+        Top c = compiled.schema().value("c");
         assertEquals(List.of("base"), TypeChain.supertypesOf(c),
                 "the ancestors arrive by value, and no edge runs to the parametric record the operand applies");
         assertEquals(List.of("tag", "item", "extra"),
@@ -113,7 +113,7 @@ class OpenOperandCompositionTest {
     private static String aliasTarget(TsonCompiledSchema compiled, String alias) {
         // A `name => head<args>` declaration is the record its application closes to (§8.2), so the entry
         // every use site reaches is the declaration itself; an alias is followed one hop.
-        return compiled.schema().entries().get(alias) instanceof io.ltr8.tson.schema.meta.Alias ref
+        return compiled.schema().value(alias) instanceof io.ltr8.tson.schema.meta.Alias ref
                 ? ref.target().name() : alias;
     }
 
@@ -127,8 +127,8 @@ class OpenOperandCompositionTest {
                   use      => vip<text>
                 """);
 
-        RecordBody closed = (RecordBody) compiled.schema().entries()
-                .get(aliasTarget(compiled, "use"));
+        RecordBody closed = (RecordBody) compiled.schema()
+                .value(aliasTarget(compiled, "use"));
         assertEquals(List.of("id", "tag", "value"), closed.fields().keySet().stream().toList(),
                 "customer's field, then box's flattened field set, in composition order");
         assertEquals("text", closed.fields().values().stream().toList().get(2).typeExpr().text(),
@@ -145,7 +145,7 @@ class OpenOperandCompositionTest {
     void anOpenOperandContributesItsOwnSupertypesButNotItsOwnName() {
         TsonCompiledSchema compiled = compile(LATTICE);
 
-        Top vip = compiled.schema().entries().get("vip");
+        Top vip = compiled.schema().value("vip");
 
         assertEquals(List.of("base", "customer"), TypeChain.supertypesOf(vip),
                 () -> "customer directly, base through the open operand: " + TypeChain.supertypesOf(vip));
@@ -161,10 +161,10 @@ class OpenOperandCompositionTest {
         TsonCompiledSchema compiled = compile(LATTICE);
         String vipText = aliasTarget(compiled, "vip_text");
 
-        assertTrue(TypeChain.subtypesOf(compiled.schema().entries().get("customer")).contains(vipText),
-                () -> "customer: " + TypeChain.subtypesOf(compiled.schema().entries().get("customer")));
-        assertTrue(TypeChain.subtypesOf(compiled.schema().entries().get("base")).contains(vipText),
-                () -> "base: " + TypeChain.subtypesOf(compiled.schema().entries().get("base")));
+        assertTrue(TypeChain.subtypesOf(compiled.schema().value("customer")).contains(vipText),
+                () -> "customer: " + TypeChain.subtypesOf(compiled.schema().value("customer")));
+        assertTrue(TypeChain.subtypesOf(compiled.schema().value("base")).contains(vipText),
+                () -> "base: " + TypeChain.subtypesOf(compiled.schema().value("base")));
     }
 
     /**
@@ -179,10 +179,10 @@ class OpenOperandCompositionTest {
         String vipText = aliasTarget(compiled, "vip_text");
         String boxText = aliasTarget(compiled, "text_box");
 
-        assertTrue(TypeChain.subtypesOf(compiled.schema().entries().get(boxText)).contains(vipText),
-                () -> boxText + ": " + TypeChain.subtypesOf(compiled.schema().entries().get(boxText)));
-        assertTrue(TypeChain.supertypesOf(compiled.schema().entries().get(vipText)).contains(boxText),
-                () -> vipText + ": " + TypeChain.supertypesOf(compiled.schema().entries().get(vipText)));
+        assertTrue(TypeChain.subtypesOf(compiled.schema().value(boxText)).contains(vipText),
+                () -> boxText + ": " + TypeChain.subtypesOf(compiled.schema().value(boxText)));
+        assertTrue(TypeChain.supertypesOf(compiled.schema().value(vipText)).contains(boxText),
+                () -> vipText + ": " + TypeChain.supertypesOf(compiled.schema().value(vipText)));
     }
 
     /**
@@ -196,8 +196,8 @@ class OpenOperandCompositionTest {
         String vipText = aliasTarget(compiled, "vip_text");
         String intBox = aliasTarget(compiled, "int_box");
 
-        assertFalse(TypeChain.subtypesOf(compiled.schema().entries().get(intBox)).contains(vipText),
-                () -> intBox + ": " + TypeChain.subtypesOf(compiled.schema().entries().get(intBox)));
+        assertFalse(TypeChain.subtypesOf(compiled.schema().value(intBox)).contains(vipText),
+                () -> intBox + ": " + TypeChain.subtypesOf(compiled.schema().value(intBox)));
     }
 
     /** A body that only restates absorbed fields (§5.8): the same absorption, and the same two omissions. */
@@ -210,15 +210,15 @@ class OpenOperandCompositionTest {
                   use  => vip<text>
                 """);
 
-        List<String> chain = TypeChain.supertypesOf(compiled.schema().entries().get(aliasTarget(compiled, "use")));
+        List<String> chain = TypeChain.supertypesOf(compiled.schema().value(aliasTarget(compiled, "use")));
         assertTrue(chain.contains("base") && !chain.contains("box"),
                 () -> "box is not a type and contributes no name to the chain; its own base does: " + chain);
         assertTrue(compiled.schema().applicationOf("vip").isEmpty(),
                 () -> "an open source names no entry, so there is none to record: "
-                        + compiled.schema().factsOf("vip"));
+                        + compiled.schema().entries().get("vip").facts());
 
-        RecordBody closed = (RecordBody) compiled.schema().entries()
-                .get(aliasTarget(compiled, "use"));
+        RecordBody closed = (RecordBody) compiled.schema()
+                .value(aliasTarget(compiled, "use"));
         assertEquals(List.of("tag", "note", "value"), closed.fields().keySet().stream().toList());
         assertEquals("text", closed.fields().values().stream().toList().get(2).typeExpr().text(),
                 "the parameter survived the restatement");
@@ -286,9 +286,9 @@ class OpenOperandCompositionTest {
                 """;
 
         assertEquals(List.of("tb"), TypeChain.supertypesOf(
-                compile(heads + "  y => wrap<text> & {}\n").schema().entries().get("y")));
+                compile(heads + "  y => wrap<text> & {}\n").schema().value("y")));
         assertEquals(List.of("tb"), TypeChain.supertypesOf(
-                compile(heads + "  x => wrap<text>\n").schema().entries().get("x")));
+                compile(heads + "  x => wrap<text>\n").schema().value("x")));
     }
 
     /** The walk goes on through each head's applied parents, to any depth, in both forms. */
@@ -302,9 +302,9 @@ class OpenOperandCompositionTest {
                 """;
 
         assertEquals(List.of("tb"), TypeChain.supertypesOf(
-                compile(heads + "  y => rewrap<text> & {}\n").schema().entries().get("y")));
+                compile(heads + "  y => rewrap<text> & {}\n").schema().value("y")));
         assertEquals(List.of("tb"), TypeChain.supertypesOf(
-                compile(heads + "  x => rewrap<text>\n").schema().entries().get("x")));
+                compile(heads + "  x => rewrap<text>\n").schema().value("x")));
     }
 
     /** No edge runs to a head's own name, and an application no declaration names adds none (§5.10). */
@@ -318,7 +318,7 @@ class OpenOperandCompositionTest {
                   y      => rewrap<text> & {}
                 """);
 
-        assertEquals(List.of(), TypeChain.supertypesOf(compiled.schema().entries().get("y")),
+        assertEquals(List.of(), TypeChain.supertypesOf(compiled.schema().value("y")),
                 "box<text> and wrap<text> are declared nowhere, tb is box<int32>, and no head is a type");
     }
 
@@ -341,6 +341,6 @@ class OpenOperandCompositionTest {
         assertEquals(declared, composed);
         assertTrue(composed.contains("'y'"), composed);
         assertEquals(List.of("tb"), TypeChain.supertypesOf(
-                compile(family + "  y => wrap<text> & { kind?: = \"y\" }\n").schema().entries().get("y")));
+                compile(family + "  y => wrap<text> & { kind?: = \"y\" }\n").schema().value("y")));
     }
 }

@@ -134,9 +134,8 @@ final class DispatchChoiceReader implements JsonTypeReader<Object> {
      *
      * <p>The <b>{@code disjoint} fact</b> guarantees at most one variant per class, and the resolver derives it
      * ([TSON-SCHEMA] §5.4) -- a processor does not re-derive it and MUST NOT second-guess it. It carries class
-     * stability too (§8.3): §5.4 gives no class to an approximate atom admitting {@code .nan} or an infinity, or
-     * to a map in pairs form, so a {@code float64} variant as core declares it makes its choice non-disjoint and
-     * never receives a JSON string through this table.
+     * stability too (§8.3): §5.4 gives no class to an approximate atom, whatever its facets, or to a map in pairs
+     * form, so a float variant makes its choice non-disjoint and never receives a JSON string through this table.
      *
      * <p>A variant with no class at all leaves the table empty rather than being skipped: §5.4 makes a choice
      * containing one non-disjoint, so this is unreachable in a linked schema -- and treating it as "the tag is

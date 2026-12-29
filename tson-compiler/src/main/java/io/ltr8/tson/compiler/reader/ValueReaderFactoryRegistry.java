@@ -3,6 +3,7 @@ package io.ltr8.tson.compiler.reader;
 import io.ltr8.bind.DataBindContext;
 import io.ltr8.bind.annotation.Typename;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.meta.Atom;
 import io.ltr8.tson.schema.meta.Top;
 import io.ltr8.tson.tree.TsonValue;
 import java.util.Collections;
@@ -12,10 +13,9 @@ import java.util.function.UnaryOperator;
 
 /**
  * The {@link ValueReaderFactory} for each resolved body, one table per mode -- {@link #tree}/{@link
- * #bind(DataBindContext)} are the two instances a caller actually wants. A body of an atom family the compiled
- * schema's vocabulary declares reaches the one atom factory, {@link AtomTypeReader#ATOM}, which asks {@code
- * AtomParsers} which parser the body wants; every other body reaches the factory registered under its constructor
- * name.
+ * #bind(DataBindContext)} are the two instances a caller actually wants. A body the compiled schema's vocabulary holds
+ * a constructor for, an enum's included, reaches the one atom factory, {@link AtomTypeReader#ATOM}, which reads
+ * through the body's atom; every other body reaches the factory registered under its constructor name.
  *
  * <p><b>Fully self-contained within this package</b> -- every entry is either this package's own
  * composite factory ({@code record}/{@code array}/{@code map}/{@code tuple}) or one of {@link
@@ -39,9 +39,9 @@ import java.util.function.UnaryOperator;
  * <p><b>{@code declared_type} is shared between both modes</b>, registered once via {@link
  * DeclaredReader#FACTORY}: it selects the reader of the type the value names and builds nothing of its own.
  *
- * <p><b>A body no family declares and no constructor name registers has no factory</b>, so a constructor this library
- * has never seen, which any schema may declare, reaches NOT_IMPLEMENTED instead of being guessed at from whatever
- * body it happened to resolve to.
+ * <p><b>A body no atom constructor builds and no constructor name registers has no factory</b>, so a constructor
+ * this library has never seen, which any schema may declare, reaches NOT_IMPLEMENTED instead of being guessed at
+ * from whatever body it happened to resolve to.
  */
 public final class ValueReaderFactoryRegistry implements ValueReaderFactoryResolver {
 
@@ -67,7 +67,7 @@ public final class ValueReaderFactoryRegistry implements ValueReaderFactoryResol
 
     @Override
     public ValueReaderFactory resolve(AtomVocabulary atoms, Top body) {
-        if (atoms.familyOf(body).isPresent()) {
+        if (body instanceof Atom family && atoms.constructor(family.getClass()).isPresent()) {
             return atom;
         }
         String name = constructorNameOf(body);

@@ -153,7 +153,7 @@ public final class JsonSchemaCompiler {
                 return new DeferredTypeReader(linked, name, finished);
             }
             try {
-                Top definition = linked.entries().get(name);
+                Top definition = linked.value(name);
                 if (definition == null) {
                     throw new IllegalStateException("'" + name + "' is referenced but not present in the schema -- "
                             + "linking should already have rejected this before compilation ever started");

@@ -1,5 +1,6 @@
 package io.ltr8.tson.compiler;
 
+import io.ltr8.tson.schema.Entry;
 import io.ltr8.tson.base.source.SchemaSource;
 import io.ltr8.tson.base.ReadException;
 import io.ltr8.tson.base.SchemaReference;
@@ -68,11 +69,11 @@ class ContainerSugarEndToEndTest {
 
     /** The type field {@code field} of {@code record} holds: the entry a name names, or a type written in place. */
     private static Top fieldTypeEntry(TsonCompiledSchema compiled, String record, String field) {
-        RecordBody body = (RecordBody) compiled.schema().entries().get(record);
+        RecordBody body = (RecordBody) compiled.schema().value(record);
         io.ltr8.tson.schema.meta.TypeExpr type = body.fields().get(field).typeExpr();
         return switch (type) {
             case io.ltr8.tson.schema.meta.TypeInline inline -> inline.of();
-            case TypeRef name -> compiled.schema().entries().get(name.name());
+            case TypeRef name -> compiled.schema().value(name.name());
         };
     }
 
@@ -81,9 +82,9 @@ class ContainerSugarEndToEndTest {
      * also be asserting on the length of the chain to it.
      */
     private static Top bodyOf(TsonCompiledSchema compiled, String name) {
-        Top body = compiled.schema().entries().get(name);
+        Top body = compiled.schema().value(name);
         while (body instanceof Alias alias) {
-            body = compiled.schema().entries().get(alias.target().name());
+            body = compiled.schema().value(alias.target().name());
         }
         return body;
     }
@@ -112,7 +113,7 @@ class ContainerSugarEndToEndTest {
                   box => <T> { v: T }
                   u   => ( box<text> | int32 )""");
 
-        ChoiceBody choice = assertInstanceOf(ChoiceBody.class, compiled.schema().entries().get("u"));
+        ChoiceBody choice = assertInstanceOf(ChoiceBody.class, compiled.schema().value("u"));
         TypeInline variant = assertInstanceOf(TypeInline.class, choice.variants().getFirst());
         RecordBody record = assertInstanceOf(RecordBody.class, variant.of());
         assertEquals(TypeRef.of("text"), record.fields().get("v").type());
@@ -127,7 +128,7 @@ class ContainerSugarEndToEndTest {
                   box => <T> { v: T }
                   t   => [text, box<text>]""");
 
-        TupleBody tuple = assertInstanceOf(TupleBody.class, compiled.schema().entries().get("t"));
+        TupleBody tuple = assertInstanceOf(TupleBody.class, compiled.schema().value("t"));
         assertEquals(TypeRef.of("text"), tuple.elements().getFirst().elementType());
         TypeInline second = assertInstanceOf(TypeInline.class, tuple.elements().get(1).elementType());
         assertInstanceOf(RecordBody.class, second.of());
@@ -206,12 +207,12 @@ class ContainerSugarEndToEndTest {
     @Test
     void aSetCarriesItsOwnTightenedDefaultsNotArrays() {
         ArrayBody asSet = assertInstanceOf(ArrayBody.class,
-                compile("  xs => !meta.set_type { element_type: text }").schema().entries().get("xs"));
+                compile("  xs => !meta.set_type { element_type: text }").schema().value("xs"));
         assertFalse(asSet.ordered());
         assertTrue(asSet.uniqueItems());
 
         ArrayBody asArray = assertInstanceOf(ArrayBody.class,
-                compile("  xs => [text]").schema().entries().get("xs"));
+                compile("  xs => [text]").schema().value("xs"));
         assertTrue(asArray.ordered());
         assertFalse(asArray.uniqueItems());
     }
@@ -228,12 +229,12 @@ class ContainerSugarEndToEndTest {
                   tag_list => [text; 1..2]
                   holder => { tags: tag_list }""");
 
-        Top entry = compiled.schema().entries().get("tag_list");
+        Top entry = compiled.schema().value("tag_list");
         assertInstanceOf(io.ltr8.tson.schema.meta.ArrayBody.class, entry, "a construction of `array`");
         assertEquals(List.of(), ParametricEntry.parameterNames(entry), "closed -- §5.10");
         assertEquals(List.of(), TypeChain.supertypesOf(entry),
                 "empty: this is a construction of `array`, and a constructor is not a supertype");
-        assertEquals(Optional.of("meta.array"), compiled.schema().constructorOf("tag_list"),
+        assertEquals(Optional.of("meta.array"), compiled.schema().entry("tag_list").map(Entry::constructor),
                 "the constructor the sugar names");
 
         // !array { element_type: text  min_items: 1  max_items: 2 } -- only the fields the form binds; the
@@ -248,9 +249,9 @@ class ContainerSugarEndToEndTest {
     @Test
     void aSizedMapBindsTheSameTwoFields() {
         TsonCompiledSchema compiled = compile("  index => {text => text; 1..2}");
-        Top entry = compiled.schema().entries().get("index");
+        Top entry = compiled.schema().value("index");
 
-        assertEquals(Optional.of("meta.map"), compiled.schema().constructorOf("index"));
+        assertEquals(Optional.of("meta.map"), compiled.schema().entry("index").map(Entry::constructor));
         MapBody body = assertInstanceOf(MapBody.class, entry);
         assertEquals(Optional.of(1L), body.minItems());
         assertEquals(Optional.of(2L), body.maxItems());
@@ -269,7 +270,7 @@ class ContainerSugarEndToEndTest {
                   triple => [text; 3]""");
 
         for (String name : List.of("id_list", "tag_list", "triple")) {
-            Top entry = compiled.schema().entries().get(name);
+            Top entry = compiled.schema().value(name);
             assertInstanceOf(ArrayBody.class, entry, name);
             assertEquals(List.of(), TypeChain.supertypesOf(entry), name);
         }
@@ -441,7 +442,7 @@ class ContainerSugarEndToEndTest {
                   holder => { b: box<uuid>  direct: [uuid] }""");
 
         RecordBody box = assertInstanceOf(RecordBody.class, fieldTypeEntry(compiled, "holder", "b"));
-        RecordBody holder = (RecordBody) compiled.schema().entries().get("holder");
+        RecordBody holder = (RecordBody) compiled.schema().value("holder");
 
         assertEquals(holder.fields().get("direct").type(), box.fields().get("v").type());
     }
@@ -458,7 +459,7 @@ class ContainerSugarEndToEndTest {
                   use    => outer<text>
                   direct => { d: [box<text>] }""");
 
-        assertEquals(((RecordBody) compiled.schema().entries().get("direct")).fields().get("d").type(),
+        assertEquals(((RecordBody) compiled.schema().value("direct")).fields().get("d").type(),
                 ((RecordBody) bodyOf(compiled, "use")).fields().get("a").type());
     }
 
@@ -486,7 +487,7 @@ class ContainerSugarEndToEndTest {
     void aContainerConstructorsNameAtAHeadConstructs() {
         TsonCompiledSchema compiled = compile("  holder => { entries: meta.map<text, text>  sugar: {text => text} }");
 
-        RecordBody holder = assertInstanceOf(RecordBody.class, compiled.schema().entries().get("holder"));
+        RecordBody holder = assertInstanceOf(RecordBody.class, compiled.schema().value("holder"));
         assertEquals(holder.fields().get("sugar").type(), holder.fields().get("entries").type());
         MapBody map = assertInstanceOf(MapBody.class, fieldTypeEntry(compiled, "holder", "entries"));
         assertEquals("text", map.keyType().name());

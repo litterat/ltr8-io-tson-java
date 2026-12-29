@@ -36,7 +36,7 @@ class DiagnosticsSchemaTest {
      * resolution that produces them.
      */
     private static List<String> declared(String entryName) {
-        Top entry = DiagnosticsSchema.compiled().schema().entries().get(entryName);
+        Top entry = DiagnosticsSchema.compiled().schema().value(entryName);
         return assertInstanceOf(EnumBody.class, entry, entryName + " is an enum").members();
     }
 

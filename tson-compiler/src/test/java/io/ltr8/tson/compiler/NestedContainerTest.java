@@ -68,7 +68,7 @@ class NestedContainerTest {
 
     /** The entry a declared name resolves to in the compiled schema. */
     private static Top entry(TsonCompiledSchema compiled, String name) {
-        Top definition = compiled.schema().entries().get(name);
+        Top definition = compiled.schema().value(name);
         assertNotNull(definition, () -> "no entry '" + name + "' among " + compiled.schema().entries().keySet());
         return definition;
     }

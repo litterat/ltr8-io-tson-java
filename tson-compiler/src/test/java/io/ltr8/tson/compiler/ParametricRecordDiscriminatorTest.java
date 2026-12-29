@@ -53,12 +53,12 @@ class ParametricRecordDiscriminatorTest {
      * record its application closes to (§8.2).
      */
     private static String target(TsonCompiledSchema compiled, String alias) {
-        return compiled.schema().entries().get(alias) instanceof io.ltr8.tson.schema.meta.Alias ref
+        return compiled.schema().value(alias) instanceof io.ltr8.tson.schema.meta.Alias ref
                 ? ref.target().name() : alias;
     }
 
     private static RecordBody bodyOf(TsonCompiledSchema compiled, String entry) {
-        return (RecordBody) compiled.schema().entries().get(entry);
+        return (RecordBody) compiled.schema().value(entry);
     }
 
     private static RecordField fieldOf(TsonCompiledSchema compiled, String entry, String field) {
@@ -82,7 +82,7 @@ class ParametricRecordDiscriminatorTest {
     void theParametricRecordNamesTheSelector() {
         TsonCompiledSchema compiled = compile(FAMILY);
 
-        RecordBody base = (RecordBody) compiled.schema().entries().get("pet");
+        RecordBody base = (RecordBody) compiled.schema().value("pet");
 
         assertEquals(List.of("type"), base.discriminators(),
                 () -> "the field the author marked survives onto the parametric record: " + base);

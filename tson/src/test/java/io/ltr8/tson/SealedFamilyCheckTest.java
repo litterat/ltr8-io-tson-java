@@ -99,7 +99,7 @@ class SealedFamilyCheckTest {
 
         RecordBody member = (RecordBody) tson.schemaRegistry()
                 .get("https://example.test/inherit.tn").orElseThrow()
-                .entries().get("dog");
+                .value("dog");
         RecordField pinned = member.fields().entrySet().stream()
                 .filter(f -> f.getKey().equals("pet_type")).map(java.util.Map.Entry::getValue).findFirst().orElseThrow();
 

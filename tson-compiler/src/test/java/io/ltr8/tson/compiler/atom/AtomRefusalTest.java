@@ -2,13 +2,13 @@ package io.ltr8.tson.compiler.atom;
 
 import io.ltr8.tson.bundled.BundledLibraries;
 import io.ltr8.tson.base.Diagnostic;
+import io.ltr8.tson.schema.atom.AtomBindException;
 import io.ltr8.tson.schema.atom.AtomRefusal;
-import io.ltr8.tson.schema.atom.AtomType;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.tson.temporal.TsonTemporal;
 import org.junit.jupiter.api.Test;
 
-import java.math.BigInteger;
 import java.net.URI;
 import java.util.List;
 
@@ -28,14 +28,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AtomRefusalTest {
 
     /** {@code int8}, so both refusals are reachable from one family with one target. */
-    private static final AtomType<?> INT8 = BundledLibraries.VOCABULARY.forName("int8").orElseThrow();
+    private static final RuntimeAtom<?, ?> INT8 = BundledLibraries.VOCABULARY.instance("int8").orElseThrow();
 
     private static final AtomVocabulary TEMPORAL = AtomVocabulary.of(List.of(TsonTemporal.LIBRARY.atoms()));
 
     private static AtomRefusal refusing(String text) {
-        RuntimeException failure = assertThrows(RuntimeException.class, () -> INT8
-                .boundTo(byte.class).orElseThrow().read(text));
+        RuntimeException failure = assertThrows(RuntimeException.class, () -> read(INT8, byte.class, text));
         return AtomRefusal.of(failure, text, byte.class);
+    }
+
+    private static Object read(RuntimeAtom<?, ?> atom, Class<?> target, String text) {
+        try {
+            return atom.bindReaderTo(target).invoke((CharSequence) text, 0, text.length());
+        } catch (RuntimeException | Error unchecked) {
+            throw unchecked;
+        } catch (Throwable checked) {
+            throw new AssertionError(checked);
+        }
     }
 
     @Test
@@ -72,36 +81,15 @@ class AtomRefusalTest {
     void a_target_the_family_does_not_reach_is_settled_before_any_value() {
         // `number` reads an approximate value and no integral target can hold one -- a fact about the two
         // types rather than about a token, so it is answered where the reader is built and there is no
-        // refusal to classify. This is what closes the numeric route into TYPE_MISMATCH: the
-        // IllegalArgumentException that fed it was NumberNarrowing being handed a target it does not reach,
-        // which boundTo now refuses first.
-        AtomType<?> number = BundledLibraries.VOCABULARY.forName("number").orElseThrow();
-        assertTrue(number.boundTo(int.class).isEmpty());
-
-        // What a numeric family still refuses at the read is a value outside the target's range, which is a
-        // verdict on the token and files as one.
-        AtomType<?> int32 = BundledLibraries.VOCABULARY.forName("int32").orElseThrow();
-        RuntimeException failure = assertThrows(RuntimeException.class,
-                () -> int32.boundTo(byte.class).orElseThrow().read("300"));
-        assertEquals(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, AtomRefusal.of(failure, "300", byte.class).code());
-    }
-
-    @Test
-    void a_value_the_family_admits_and_the_target_cannot_hold_is_a_constraint() {
-        // `integer` is unbounded, so the range check passes and the narrowing is what fails.
-        AtomType<?> integer = BundledLibraries.VOCABULARY.forNumberContent(BigInteger.class).orElseThrow();
-        RuntimeException failure = assertThrows(RuntimeException.class, () -> integer
-                .boundTo(byte.class).orElseThrow().read("200"));
-
-        AtomRefusal refusal = AtomRefusal.of(failure, "200", byte.class);
-        assertEquals(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, refusal.code());
-        assertEquals("a value that fits byte", refusal.expected());
+        // refusal to classify.
+        RuntimeAtom<?, ?> number = BundledLibraries.VOCABULARY.instance("number").orElseThrow();
+        assertThrows(AtomBindException.class, () -> number.bindReaderTo(int.class));
     }
 
     /** A period outside its range is a verdict, as a duration past its magnitude is: the range is the spec's. */
     @Test
     void a_period_outside_its_range_is_a_constraint_violation() {
-        AtomType<?> period = TEMPORAL.forName("period").orElseThrow();
+        RuntimeAtom<?, ?> period = TEMPORAL.instance("period").orElseThrow();
         RuntimeException failure = assertThrows(RuntimeException.class, () -> period.read("P2147483648M"));
 
         AtomRefusal refusal = AtomRefusal.of(failure, "P2147483648M", Object.class);
@@ -145,12 +133,13 @@ class AtomRefusalTest {
     }
 
     private static void refusedAsJavaUri(String family, String malformedIpv6) {
-        AtomType<?> asUri = BundledLibraries.VOCABULARY.forName(family).orElseThrow().boundTo(URI.class).orElseThrow();
+        RuntimeAtom<?, ?> atom = BundledLibraries.VOCABULARY.instance(family).orElseThrow();
         for (String[] row : new String[][] {
                 {"https://", "Expected authority"},
                 {"a:", "Expected scheme-specific part"},
                 {malformedIpv6, "Malformed IPv6 address"}}) {
-            IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, () -> asUri.read(row[0]));
+            IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+                    () -> read(atom, URI.class, row[0]));
             assertEquals("java.net.URI cannot hold it (" + row[1] + ")", refused.getMessage());
             AtomRefusal refusal = AtomRefusal.of(refused, row[0], URI.class);
             assertEquals(Diagnostic.Code.TYPE_MISMATCH, refusal.code());

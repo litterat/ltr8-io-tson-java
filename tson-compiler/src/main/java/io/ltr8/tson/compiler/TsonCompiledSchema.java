@@ -233,9 +233,8 @@ public sealed class TsonCompiledSchema permits TsonCompiledVocabulary {
      * than reading anything.
      */
     Optional<SchemaLocation> rootDeclaration(String typeName) {
-        return Optional.ofNullable(schema().entries().get(typeName))
-                .map(entry -> SchemaLocation.of(linkedSchema.originOf(typeName), typeName,
-                        schema().positionOf(typeName)));
+        return schema().entry(typeName)
+                .map(entry -> SchemaLocation.of(linkedSchema.originOf(typeName), typeName, entry.position()));
     }
 
     /**

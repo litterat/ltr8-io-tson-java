@@ -2,6 +2,7 @@ package io.ltr8.tson.compiler.reader;
 
 import io.ltr8.tson.base.diagnostics.ArrayDiagnostics;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.unicode.identifier.ConfusableScope;
 import io.ltr8.tson.compiler.SchemaLocation;
 import io.ltr8.tson.compiler.TsonReadContext;
@@ -57,6 +58,9 @@ abstract class ArrayAbstractReader<T> implements TsonTypeReader<T> {
     final ArrayBody body;
     final AtomVocabulary atoms;
     final TsonTypeReader<?> elementParser;
+
+    /** The atom of the elements, which compares them; null where they are no atom. */
+    private final RuntimeAtom<?, ?> elementAtom;
     final SchemaLocation schemaLocation;
 
     /** This array's rules, shared with the JSON reader ([TSON-JSON] §9.4). */
@@ -86,6 +90,7 @@ abstract class ArrayAbstractReader<T> implements TsonTypeReader<T> {
         this.body = body;
         this.atoms = atoms;
         this.elementParser = elementParser;
+        this.elementAtom = AtomTypeReader.atomAt(elementParser);
         this.schemaLocation = schemaLocation;
         this.rules = new ArrayDiagnostics(displayName);
         this.elementsAreNames = elementsAreNames;
@@ -100,7 +105,7 @@ abstract class ArrayAbstractReader<T> implements TsonTypeReader<T> {
     static boolean elementsAreNames(ArrayBody body, ValueReaderContext context) {
         // A type written in place is a container, a tuple, a choice, a reference or a record, never an identifier family.
         return body.uniqueItems() && body.elementType() instanceof io.ltr8.tson.schema.meta.TypeRef element
-                && AliasChain.terminalDefinition(element.name(), context.linked().entries()::get)
+                && AliasChain.terminalDefinition(element.name(), context.linked()::value)
                 .map(definition -> definition instanceof IdentifierType)
                 .orElse(false);
     }
@@ -147,7 +152,7 @@ abstract class ArrayAbstractReader<T> implements TsonTypeReader<T> {
             Object decoded = ctx.peek() instanceof VoidEvent ? defaultOrRequire(index, ctx)
                     : elementParser.read(ctx.index(index));
             if (seen != null && decoded != null) {
-                if (!seen.add(ValueIdentity.of(atoms, decoded))) {
+                if (!seen.add(ValueIdentity.of(elementAtom, atoms, decoded))) {
                     ctx.index(index).report(rules.repeatedElement(Rendered.value(decoded)));
                 } else if (names != null && ValueIdentity.nameOf(decoded) instanceof String name) {
                     Optional<ConfusableScope.Collision> collision = names.add(name);

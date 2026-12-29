@@ -30,11 +30,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SchemaNameAnnotationTest {
 
     private static Namespace<Top> entriesOf(String id) {
-        return linked(id).entries();
+        return linked(id).asSchemaValue();
     }
 
     private static EntryFacts factsOf(String id, String name) {
-        return linked(id).factsOf(name);
+        return linked(id).entries().get(name).facts();
     }
 
     private static TsonSchema linked(String id) {
@@ -76,7 +76,7 @@ class SchemaNameAnnotationTest {
     void everyDocsDeclarationKeepsItsDocumentationThroughLinking() {
         String id = TsonDocs.LIBRARY.id();
         TsonSchema linked = linkedSchema(id);
-        Namespace<Top> docs = linked.entries();
+        Namespace<Top> docs = linked.asSchemaValue();
         String own = SchemaReference.parse(id).identity();
 
         List<String> declared = docs.keySet().stream().filter(k -> linked.originOf(k).equals(own)).toList();

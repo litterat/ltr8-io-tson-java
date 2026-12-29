@@ -1,14 +1,13 @@
 package io.ltr8.tson.json.reader;
 
-import io.ltr8.tson.schema.atom.AtomParsers;
-import io.ltr8.tson.schema.atom.AtomType;
+import io.ltr8.tson.encoding.atom.AtomReads;
 import io.ltr8.tson.schema.atom.AtomTypeException;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.tson.base.Diagnostic;
 import io.ltr8.tson.base.diagnostics.RecordExtensionDiagnostics;
 import io.ltr8.tson.base.diagnostics.RecordDiagnostics;
 import io.ltr8.tson.base.diagnostics.Refusal;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
-import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.unicode.identifier.Normalization;
 import io.ltr8.tson.json.JsonReadContext;
 import io.ltr8.tson.json.JsonSchemaLocation;
@@ -63,8 +62,8 @@ import java.util.Set;
  */
 final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader {
 
-    /** One discriminator field of the base: the member name, and the parser its declared type gives. */
-    private record Selector(String name, AtomType<?> parser, AtomForm form) {
+    /** One discriminator field of the base: the member name, and the atom its declared type is. */
+    private record Selector(String name, RuntimeAtom<?, ?> atom, AtomForm form) {
     }
 
     private final String displayName;
@@ -105,7 +104,7 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
         this.displayName = displayName;
         this.schemaLocation = schemaLocation;
         this.rules = rules;
-        Namespace<Top> entries = context.linked().entries();
+        TsonSchema linked = context.linked();
         this.selectors = selectorFields.entrySet().stream()
                 .map(field -> selectorOf(field.getKey(), field.getValue(), context.linked())).toList();
         // The family's members compose the base, so they share its name type.
@@ -119,7 +118,7 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
         Map<String, Route> table = new LinkedHashMap<>();
         for (String subtype : subtypes) {
             // Only a record is a member, and a subtype index holds no parametric record (§5.10).
-            if (!(entries.get(subtype) instanceof RecordBody record)) {
+            if (!(linked.value(subtype) instanceof RecordBody record)) {
                 continue;
             }
             List<Object> key = pinsOf(record);
@@ -143,25 +142,25 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
     private static Selector selectorOf(String name, RecordField field, TsonSchema linked) {
         // A selector is an atom or an enum the linker judged; one written in place (a reference) is read by its body,
         // and has no entry an enum's form is recorded under.
+        String entry;
         Top definition;
-        Normalization form;
         switch (field.typeExpr()) {
             case io.ltr8.tson.schema.meta.TypeRef reference -> {
                 AliasChain.Resolved target = AliasChain.terminal(linked, reference.name()).orElseThrow(
                         () -> new IllegalStateException("a discriminator typed '" + reference.name()
                                 + "' names nothing this schema declares"));
+                entry = target.name();
                 definition = target.definition();
-                form = linked.enumForm(target.name());
             }
             case io.ltr8.tson.schema.meta.TypeInline inline -> {
+                entry = null;
                 definition = inline.of();
-                form = Normalization.NONE;
             }
         }
-        AtomType<?> parser = AtomParsers.forRead(linked.registry().atoms(), definition, form).orElseThrow(
+        RuntimeAtom<?, ?> atom = AtomReads.atomOf(entry, definition, linked).orElseThrow(
                 () -> new IllegalStateException("a discriminator typed '" + field.typeExpr().text()
                         + "' reached a reader; the linker refuses a selector that is not an atom or an enum"));
-        return new Selector(Unicode.nfc(name), parser, AtomForm.of(linked.registry().atoms(), definition));
+        return new Selector(Unicode.nfc(name), atom, AtomForm.of(atom));
     }
 
     /** One member's pins in the base's declaration order, or null where it does not pin them all. */
@@ -176,7 +175,7 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
             }
             Token pin = field.get().value().get();
             try {
-                key.add(ValueIdentity.of(atoms, selector.parser().read(pin.text())));
+                key.add(ValueIdentity.of(selector.atom(), atoms, selector.atom().read(pin.text())));
             } catch (AtomTypeException notThisType) {
                 return null;
             }
@@ -297,7 +296,7 @@ final class DispatchMemberReader implements JsonTypeReader<Object>, ExactReader 
             return null;
         }
         try {
-            return ValueIdentity.of(atoms, selector.parser().read(content));
+            return ValueIdentity.of(selector.atom(), atoms, selector.atom().read(content));
         } catch (AtomTypeException notThisType) {
             return null;
         }

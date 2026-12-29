@@ -1,6 +1,7 @@
 package io.ltr8.tson.json.reader;
 
 import io.ltr8.tson.schema.atom.AtomVocabulary;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.tson.json.tree.JsonArray;
 import io.ltr8.tson.json.tree.JsonNumber;
 import io.ltr8.tson.json.tree.JsonObject;
@@ -34,10 +35,21 @@ final class ValueIdentity {
     }
 
     static Object of(AtomVocabulary atoms, Object decoded) {
+        return of(null, atoms, decoded);
+    }
+
+    /**
+     * {@code decoded}, read at a position whose type is {@code atom}, as what it compares as: the atom's own identity
+     * ([TSON-SCHEMA] §5.5) for a value of its natural type. A value a bound position reads as another class, and a
+     * value at a position of no atom ({@code atom} null), compares as {@code atoms} compares its class: the atom's
+     * identity is stated over its natural type alone, and a {@code BigDecimal} read from a float is still scaled.
+     */
+    static Object of(RuntimeAtom<?, ?> atom, AtomVocabulary atoms, Object decoded) {
         return switch (decoded) {
             case Identified identified -> identified.identity();
             case JsonValue node -> ofNode(node);
-            default -> atoms.identity(decoded);
+            default -> atom != null && atom.naturalType().isInstance(decoded) ? atom.identity(decoded)
+                    : atoms.identity(decoded);
         };
     }
 

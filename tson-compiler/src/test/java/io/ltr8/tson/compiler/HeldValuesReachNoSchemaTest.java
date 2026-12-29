@@ -68,10 +68,10 @@ class HeldValuesReachNoSchemaTest {
     @Test
     void aNameUnderAReferenceOverAnExternIsJudgedByWhatTheEntriesHoldWhichReachesNoSchema() {
         TsonSchema user = core.resolveLinked(USER);
-        RefBody reference = (RefBody) ((TypeInline) ((RecordBody) user.entries().get("by_extern"))
+        RefBody reference = (RefBody) ((TypeInline) ((RecordBody) user.value("by_extern"))
                 .fields().get("r").typeExpr()).of();
         RefBody.Values values = reference.values().orElseThrow();
-        Object standard = ((ValueEntry) core.resolveLinked(LIB).entries().get("standard")).value();
+        Object standard = ((ValueEntry) core.resolveLinked(LIB).value("standard")).value();
 
         assertSame(standard, values.reach("r", TypeRef.of("standard")));
         assertTrue(assertThrows(SchemaValidationException.class, () -> values.reach("r", TypeRef.of("other")))
