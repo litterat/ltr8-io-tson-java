@@ -1569,11 +1569,39 @@ the family's tightening check judges the move: `min: 0` then `exclusive_min: 1` 
 the exclusive bound alone, `exclusive_min: -1` is refused as below the source's floor, and `exclusive_min: 0` then
 `min: 0` as widening. Every field group a bundled constructor declares is such a pair, `min`/`exclusive_min` and
 `max`/`exclusive_max` on numeric.tn's four constructors and temporal.tn's five, and each family's check compares the
-pair as one bound across its kinds. A family whose check cannot judge the move keeps the refusal of a body holding
-two options; a single body stating both options is that refusal still. An integer compares bounds by value alone, so
-`exclusive_min: -1` over `min: 0` is refused though it admits the same integers.
+pair as one bound across its kinds. A single body stating both options is still refused as holding two. An integer
+compares bounds by value alone, so `exclusive_min: -1` over `min: 0` is refused though it admits the same integers.
 
-**Suggested resolution.** §5.7 gains: "Where a refinement names a member of a field group whose other option its
-source chose, the refinement's option replaces the source's, and the facet's own rule judges the move: an exclusive
-bound over an inclusive one, or the reverse, is the lower or upper bound moving, and moves only inward." That keeps
-§5.11's rule on the resolved body, which then holds one option.
+**Suggested resolution.** §5.7 says only how the two bodies merge: where a refinement names one option of a field
+group whose other option its source chose, the refinement's option replaces the source's, so the resolved body holds
+one option and §5.11 is kept. Whether the result narrows its source is the family's to judge and no rule of Part 2
+(#41). numeric.tn's and temporal.tn's documents state theirs: a bound moves only inward, whichever option states it.
+
+## 41. §5.5, §5.7: Part 2 states for every family what coheres and what narrows, which is each family's own
+
+**The problem.** §5.7 declares a tightening rule per facet kind "once here for every family" (an ordered bound moves
+inward, and so on), and §5.5 states which bodies of each family are coherent. The families now sit in libraries, each
+with a document of its own, and any schema may declare a constructor (§8.3). Which facets a family has, which bodies
+of them it holds coherent and what it means for one body to narrow another are the family's implementation to choose:
+a catalogue in Part 2 either binds a family it has never seen or is silent on it. #13, #14, #35, #36 and #37 are each
+a facet the catalogue did not cover.
+
+**What is running.** A processor asks a family two questions and judges nothing of a facet itself: whether a body is
+coherent, and whether a refined body narrows its source (`Atom.coherenceCheck`, `Atom.constraintsCheck`). The bundled
+families answer as §5.5 and §5.7 state today.
+
+**The owner's ruling.** Part 2 is as hands-off as it can be: coherence and the meaning of refinement are decided by
+the atom's implementation, and each library's document states its own.
+
+**Suggested resolution.** Part 2 keeps what holds of every family: a refinement never changes the field set, how its
+body merges with its source's (#37), that the result IS-A the source, and that a processor refuses a body its family
+holds incoherent and a refinement its family does not hold a narrowing. §5.7's rules per facet kind and §5.5's
+per-family coherence leave Part 2 for each library's document; the kernel's own families keep theirs in Part 2.
+
+**An alternative under consideration, not decided.** That an atom is not refined at all: each named atom is a
+construction of its constructor, stating its own facets (`age => !numeric.integer_type { min: 0  max: 150 }`), and one
+atom is never a subtype of another. Narrowing then has no meaning to state anywhere, and #37 has no case. What goes
+with it is IS-A between atoms, which a subtype record narrowing an atom-typed field (§5.8), a bound on a parameter
+(§5.10) and a tag naming a subtype of a variant (§5.4) each rest on, and the inheritance of a source's facets, which
+an author restates. The kernel's own `enum` and `identifier_ref`, written as refinements of an incomplete instance,
+need another spelling.

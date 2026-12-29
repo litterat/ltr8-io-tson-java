@@ -49,16 +49,6 @@ public non-sealed interface Atom extends Type {
     }
 
     /**
-     * Whether {@link #constraintsCheck} judges a refinement that names another option of a field group of this
-     * family's constructor than the one this atom chose ([TSON-SCHEMA] §5.7, §5.11): where it does, the refinement's
-     * option replaces this atom's in the merged body, and the check refuses an outward move. A family whose check
-     * cannot compare its group's options keeps the default, and a body holding two options stays §5.11's error.
-     */
-    default boolean judgesMovesBetweenGroupOptions() {
-        return false;
-    }
-
-    /**
      * Reports how this atom's own constraint fields contradict <em>each other</em> -- an empty list
      * means the body is internally coherent. The {@link #constraintsCheck} twin, asking the other
      * question: that one compares a refinement against its source (§5.7's tightening rule, a relation
