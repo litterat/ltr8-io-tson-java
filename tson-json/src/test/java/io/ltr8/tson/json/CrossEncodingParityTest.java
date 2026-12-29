@@ -1659,6 +1659,7 @@ class CrossEncodingParityTest {
               small    => { n: int32 }
               pct      => small
               stamp_set => { s: set<datetime> }
+              reading  => { n: int32  x: number  f: float64 }
               duo      => [text, int32]
               duo_box  => { d: duo }
             }
@@ -1741,6 +1742,72 @@ class CrossEncodingParityTest {
         bindJson(context).objectReader().withDiagnostics(object::add).withSchema(BIND_ID).readAs(
                 "{\"s\": [\"2026-01-01T00:00:30Z\", \"2026-01-01T01:00:30+01:00\"]}", "stamp_set", Stamps.class);
         assertEquals(List.of(Diagnostic.Code.TYPE_MISMATCH), text.stream().map(Diagnostic::code).toList(), text::toString);
+        assertEquals(text.stream().map(d -> d.code() + " " + d.path()).toList(),
+                object.stream().map(d -> d.code() + " " + d.path()).toList());
+    }
+
+    public record Reading(String n, String x, String f) {
+    }
+
+    /**
+     * One class binds a number as text over both encodings ([TSON-JSON] §1.5): each holds the document's spelling, so
+     * the two agree wherever both can write it, and differ only where the text encoding has a spelling JSON lacks.
+     */
+    @Test
+    void aNumberBoundAsTextHoldsTheDocumentsSpellingInBoth() {
+        DataBindContext context = binding("reading", Reading.class);
+        for (String[] spelled : List.of(new String[] {"80", "1.50", "6.02e23"}, new String[] {"-0", "-0", "-0"})) {
+            Object fromTson = tsonRead(context, "reading", "{ n: %s  x: %s  f: %s }".formatted((Object[]) spelled),
+                    Reading.class);
+            Object fromJson = jsonRead(context, "reading", "{\"n\": %s, \"x\": %s, \"f\": %s}"
+                    .formatted((Object[]) spelled), Reading.class);
+            assertEquals(new Reading(spelled[0], spelled[1], spelled[2]), fromTson);
+            assertEquals(fromTson, fromJson);
+        }
+        assertEquals(new Reading("0x50", "1.5", ".inf"),
+                tsonRead(context, "reading", "{ n: 0x50  x: 1.5  f: .inf }", Reading.class));
+        assertEquals(new Reading("80", "1.5", ".inf"),
+                jsonRead(context, "reading", "{\"n\": 80, \"x\": 1.5, \"f\": \".inf\"}", Reading.class));
+    }
+
+    /**
+     * A bound class says nothing of the schema typing its text, so both writers write a {@code String} as text: JSON
+     * a string, never a bare token, so no spelling of the text can make the document invalid JSON.
+     */
+    @Test
+    void aNumberHeldAsTextIsWrittenAsText() {
+        DataBindContext context = binding("reading", Reading.class);
+        Reading reading = new Reading("0x50", "1_000", "+80");
+        assertEquals("{\"n\":\"0x50\",\"x\":\"1_000\",\"f\":\"+80\"}", bindJson(context).objectWriter().toJson(reading));
+        assertEquals("{ n: \"0x50\" x: \"1_000\" f: \"+80\" }",
+                BundledTson.of(bindConfig().withDataBindContext(context)).objectWriter().toTson(reading).strip());
+        Reading valid = new Reading("80", "1.50", "6.02e23");
+        String json = bindJson(context).objectWriter().toJson(valid);
+        String tson = BundledTson.of(bindConfig().withDataBindContext(context)).objectWriter().toTson(valid);
+        List<Diagnostic> fromJson = new ArrayList<>();
+        List<Diagnostic> fromTson = new ArrayList<>();
+        bindJson(context).objectReader().withDiagnostics(fromJson::add).withSchema(BIND_ID)
+                .readAs(json, "reading", Reading.class);
+        BundledTson.of(bindConfig().withDataBindContext(context)).objectReader().withDiagnostics(fromTson::add)
+                .read("!!import:\"%s\"\n!reading %s".formatted(BIND_ID, tson), Reading.class);
+        // A text token is any atom's content in TSON; in JSON a string carries a number-carried atom only where its
+        // form takes one (a float's), so the JSON written for an integer or a decimal held as text does not read back.
+        assertEquals(List.of(), fromTson, tson);
+        assertEquals(List.of("TYPE_MISMATCH Optional[/n]", "TYPE_MISMATCH Optional[/x]"),
+                fromJson.stream().map(d -> d.code() + " " + d.path()).toList(), json);
+    }
+
+    /** A value its atom refuses is refused before any text is bound, at the same field in both. */
+    @Test
+    void aNumberBoundAsTextIsJudgedByItsAtomInBoth() {
+        DataBindContext context = binding("reading", Reading.class);
+        List<Diagnostic> text = new ArrayList<>();
+        List<Diagnostic> object = new ArrayList<>();
+        BundledTson.of(bindConfig().withDataBindContext(context)).objectReader().withDiagnostics(text::add).read(
+                "!!import:\"%s\"\n!reading { n: 1.5  x: 1  f: 1 }".formatted(BIND_ID), Reading.class);
+        bindJson(context).objectReader().withDiagnostics(object::add).withSchema(BIND_ID).readAs(
+                "{\"n\": 1.5, \"x\": 1, \"f\": 1}", "reading", Reading.class);
+        assertEquals(1, text.size(), text::toString);
         assertEquals(text.stream().map(d -> d.code() + " " + d.path()).toList(),
                 object.stream().map(d -> d.code() + " " + d.path()).toList());
     }

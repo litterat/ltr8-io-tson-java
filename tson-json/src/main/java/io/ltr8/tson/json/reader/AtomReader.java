@@ -142,16 +142,8 @@ final class AtomReader<T> implements JsonTypeReader<T> {
      *
      * @throws AtomBindException where the atom reads nothing that reaches that class, a disagreement between a schema
      *         and a bound class found before any document
-     *
-     * <p><b>HELD, awaiting the owner: a number-carried atom into a {@code String}.</b> Every atom binds a {@code
-     * String} as the text given, and a JSON number's text is its literal where the text encoding's is the token's own
-     * spelling ({@code 0x50}, {@code 1_000}), so one value would bind two host values, which [TSON-JSON] §1.5's
-     * equivalence rule refuses. The position refuses the target.
      */
     AtomReader<?> boundTo(Class<?> target) throws AtomBindException {
-        if (target == String.class && (form == AtomForm.NUMBER || form == AtomForm.NUMBER_OR_STRING)) {
-            throw new AtomBindException("a number-carried atom binds no String");
-        }
         boolean another = !MethodType.methodType(target).wrap().returnType()
                 .isAssignableFrom(MethodType.methodType(atom.naturalType()).wrap().returnType());
         return new AtomReader<>(name, atom, AtomReads.bound(atom, target), schemaLocation, names, reference, another,

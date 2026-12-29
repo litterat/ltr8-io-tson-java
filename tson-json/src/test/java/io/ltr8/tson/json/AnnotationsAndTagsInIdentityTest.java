@@ -359,9 +359,10 @@ class AnnotationsAndTagsInIdentityTest {
 
     @Test
     void aBridgedElementIsJudgedOnItsAtom() {
-        assertEquals(List.of(REPEATED, REPEATED, NONE), List.of(
+        assertEquals(List.of(REPEATED, REPEATED, REPEATED, NONE), List.of(
                 tsonBound("ints", "{ n: [1 0x1] }", SpelledInts.class),
                 tsonBound("decimals", "{ n: [1.5 1.50] }", SpelledInts.class),
+                jsonBound("decimals", "{\"n\": [1.5, 1.50]}", SpelledInts.class),
                 tsonBound("ints", "{ n: [1 2] }", SpelledInts.class)));
     }
 
