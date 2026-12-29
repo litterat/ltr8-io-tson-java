@@ -553,6 +553,13 @@ it. `design/json-encoding.md` has the argument; the entries below follow it. The
   `publishToMavenLocal`, and show it in the README's and the `tson-java` skill's dependency snippets. Publishing to a
   remote repository is a separate decision (`design/build.md`).
 
+- [ ] **Remove the four `@atom.*` annotations, and move `atom.specification` to `meta.atom_specification`**
+  (`SPEC-FEEDBACK.md` #39; ruled, no replacement). The bundled schemas (123 uses of the annotations; 20 of the mixin
+  over six documents), the `atom` map in `meta.tn` and `KernelNames.ATOM`, the specification record's package, the 13
+  test files that read the annotations, [TSON-JSON] §1.6's mention, and a re-stamp of every bundled schema. The corpus
+  moves first: three vectors name the mixin or a marker. To do once the `ltr8` libraries' `*Format` releases have
+  landed and the atom work is committed.
+
 ## The `ltr8` libraries
 
 Each library implements a published standard, says what it covers and refuses the rest, and behaves the same in
