@@ -135,6 +135,9 @@ public final class JsonPointerTypeConstructor
                         "at least " + bound + " code points");
                 case MAX_LENGTH -> new AtomValidationException(counted + "more than the maximum " + bound,
                         "at most " + bound + " code points");
+                // A minor version of the library may add a constraint, and a consumer may resolve one newer than this.
+                default -> new AtomValidationException(counted + "refused by " + constraint + " of " + bound,
+                        "a JSON Pointer of an admitted length");
             };
         }
 
@@ -154,6 +157,8 @@ public final class JsonPointerTypeConstructor
                         + "begins with '/'";
                 case ESCAPE -> "has a '~'" + at + " not followed by '0' or '1': a '~' in a token is written '~0' "
                         + "and a '/' '~1'";
+                // As for a constraint: a reason this library has no words for is still a form error.
+                default -> "is refused as " + reason + at;
             };
         }
 
