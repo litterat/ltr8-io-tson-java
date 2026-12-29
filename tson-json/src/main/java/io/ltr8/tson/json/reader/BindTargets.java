@@ -1,21 +1,29 @@
 package io.ltr8.tson.json.reader;
 
 import io.ltr8.bind.DataClass;
+import io.ltr8.bind.DataClassAnnotated;
 import io.ltr8.bind.DataClassArray;
 import io.ltr8.bind.DataClassAtom;
 import io.ltr8.bind.DataClassMap;
 import io.ltr8.bind.DataClassRecord;
 import io.ltr8.bind.DataClassTuple;
+import io.ltr8.tson.base.diagnostics.BindingDiagnostics;
 import io.ltr8.tson.schema.atom.AtomBindException;
 import io.ltr8.tson.schema.atom.AtomRangeException;
+import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.tson.json.JsonTypeReader;
 import io.ltr8.tson.schema.meta.Namespace;
 import io.ltr8.tson.schema.meta.Token;
 import io.ltr8.tson.schema.meta.ValueRef;
 import io.ltr8.tson.schema.meta.TypeRef;
 
+import java.lang.invoke.MethodType;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * A position's reader bound to what a Java target holds -- a record component, or a collection's element --
@@ -160,5 +168,47 @@ final class BindTargets {
                     + target.typeClass().getName() + ") cannot hold");
         }
         return reader;
+    }
+
+    /**
+     * A key or a set's element typed by a choice keeps the variant its tag selected ([TSON-SCHEMA] §7.5), and the
+     * choice reads each variant to that variant's own host value, never to {@code target}: so where two variants
+     * read to one class -- or {@code target}'s bridge carries every variant into its own -- the bound collection
+     * holds two values the schema counts apart as one, and the binding is refused.
+     */
+    static void keepsVariants(JsonTypeReader<?> reader, DataClass target, String what, String where, String counted,
+                              List<String> mismatches) {
+        if (!(reader instanceof DispatchChoiceReader choice)) {
+            return;
+        }
+        DataClass payload = target instanceof DataClassAnnotated boxed ? boxed.valueClass() : target;
+        Map<Class<?>, Set<String>> byClass = new LinkedHashMap<>();
+        readsTo(choice, payload, byClass);
+        byClass.forEach((held, variants) -> {
+            if (variants.size() > 1) {
+                mismatches.add(BindingDiagnostics.variantsShareAClass(what, where, choice.name(),
+                        List.copyOf(variants), held, counted));
+            }
+        });
+    }
+
+    /** Each variant of {@code choice}, a nested choice's own included, by the class its value reaches the host as. */
+    private static void readsTo(DispatchChoiceReader choice, DataClass payload, Map<Class<?>, Set<String>> byClass) {
+        choice.variantReaders().forEach((variant, read) -> {
+            if (read instanceof DispatchChoiceReader nested) {
+                readsTo(nested, payload, byClass);
+                return;
+            }
+            RuntimeAtom<?, ?> atom = AtomReader.atomAt(read);
+            Class<?> held = payload.bridge().isPresent() ? payload.typeClass()
+                    : atom != null ? MethodType.methodType(atom.naturalType()).wrap().returnType()
+                    : read instanceof RecordReader record && record.builder() instanceof BindRecordBuilder bound
+                    ? bound.typeClass()
+                    // A dispatcher, a structure or a cycle's edge: what it builds is no one class to compare.
+                    : null;
+            if (held != null) {
+                byClass.computeIfAbsent(held, ignored -> new LinkedHashSet<>()).add(variant);
+            }
+        });
     }
 }

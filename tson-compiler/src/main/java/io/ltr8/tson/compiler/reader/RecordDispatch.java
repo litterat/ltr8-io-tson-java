@@ -5,6 +5,7 @@ import io.ltr8.tson.schema.meta.FamilySelectors;
 import io.ltr8.tson.schema.meta.RecordBody;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -50,7 +51,7 @@ final class RecordDispatch {
                                 FamilySelectors.of(definition),
                                 Set.copyOf(context.subtypesOf(name, definition)), context, context.readers())
                         : tagDispatch(selfNames, displayName,
-                                Subsumption.admitting(context.subtypesOf(name, definition), context.namesMeaning()),
+                                Subsumption.meaning(context.subtypesOf(name, definition), context.namesMeaning()),
                                 context.instantiableSubtypesOf(name, definition), context);
                 case OPEN, FINAL -> concrete.create(name, definition, context);
             };
@@ -58,8 +59,9 @@ final class RecordDispatch {
     }
 
     /** A tag dispatcher over {@code subtypes}, a namespace type among them read as an instance of its constructor. */
-    private static RecordTagDispatchReader tagDispatch(Set<String> selfNames, String displayName, Set<String> subtypes,
-                                                       List<String> named, ValueReaderContext context) {
+    private static RecordTagDispatchReader tagDispatch(Set<String> selfNames, String displayName,
+                                                       Map<String, String> subtypes, List<String> named,
+                                                       ValueReaderContext context) {
         return new RecordTagDispatchReader(selfNames, displayName, subtypes, named, context.readers());
     }
 }

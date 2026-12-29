@@ -27,6 +27,9 @@ final class MapPairsReader implements JsonTypeReader<Object> {
     private final MapPlan plan;
     private final JsonTypeReader<?> key;
 
+    /** {@link #key} as the entry loop reads it, each key beside its identity where it binds another class. */
+    private final JsonTypeReader<?> keyRead;
+
     /** The key's atom, which its values compare by, or null ({@link AtomReader#atomAt}). */
     private final RuntimeAtom<?, ?> keyAtom;
 
@@ -36,6 +39,7 @@ final class MapPairsReader implements JsonTypeReader<Object> {
     MapPairsReader(MapPlan plan, JsonTypeReader<?> key, JsonTypeReader<?> value, MapBuilder builder) {
         this.plan = plan;
         this.key = key;
+        this.keyRead = ValueIdentity.identifying(key, plan.atoms());
         this.keyAtom = AtomReader.atomAt(key);
         this.value = value;
         this.builder = builder;
@@ -94,7 +98,9 @@ final class MapPairsReader implements JsonTypeReader<Object> {
             return;
         }
         int before = at.reported();
-        Object decodedKey = key.read(at.index(0));
+        Object decodedKey = keyRead.read(at.index(0));
+        Object identity = decodedKey == null ? null : ValueIdentity.of(keyAtom, plan.atoms(), decodedKey);
+        decodedKey = ValueIdentity.value(decodedKey);
         if (at.peek() instanceof JsonEvent.ArrayEnd) {
             at.next();
             at.report(Diagnostic.Code.WRONG_ARITY, "'%s' is in pairs form and this entry has no value"
@@ -103,7 +109,7 @@ final class MapPairsReader implements JsonTypeReader<Object> {
         }
         Object entry = MapEntries.value(plan, value, at.index(1), String.valueOf(index));
         if (decodedKey != null && at.reported() == before
-                && byIdentity.putIfAbsent(ValueIdentity.of(keyAtom, plan.atoms(), decodedKey), index) != null) {
+                && byIdentity.putIfAbsent(identity, index) != null) {
             at.report(plan.rules().duplicateKey(String.valueOf(decodedKey)));
         }
         if (!(at.peek() instanceof JsonEvent.ArrayEnd)) {

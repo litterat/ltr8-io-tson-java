@@ -6,9 +6,8 @@ the continuation policy and binding. The rules themselves are [TSON-SCHEMA] §5.
 
 **Invariants**
 
-- The context holds no error policy: `report` hands a `Diagnostic` to the read's `DiagnosticsReceiver`, no reader
-  branches on which, and a reader asks `reported()` (a count, so it works for a receiver that keeps none) to learn
-  whether its children complained.
+- The context holds no error policy: `report` hands a `Diagnostic` to the read's receiver, no reader branches on which,
+  and a reader asks `reported()`, a count, to learn whether its children complained.
 - `of(...)` is not a whole-document read; in `requireDocumentEnd` the pull past the root value, not the assertion after
   it, is the point: a lazy `TsonDataStream` rejects trailing content only when pulled, and nothing fails when a read
   simply stops.
@@ -17,8 +16,7 @@ the continuation policy and binding. The rules themselves are [TSON-SCHEMA] §5.
   so the declaring schema's atom would judge it against the wrong one; `Entry` refuses an atom of another value.
 - A bound position, in both bind modes, binds the atom's read once, where the reader is built (`AtomReads.bound`):
   the atom's natural class, one it offers, or a lossless widening. A class narrower than the type's range is refused
-  there, naming the fixes (`AtomRangeException`), and never stood in for by a check on each value: an `int32` binds a
-  `long`, an unconstrained `integer` binds neither a `long` nor an `int`.
+  there (`AtomRangeException`), never by a check on each value: an `int32` binds a `long`, an `integer` no `int`.
 - A stated FIXED value is checked, not obeyed, with the **pre-rebind** reader (`FixedCheck`): comparing across the
   class bind mode reads into would flag every conforming document. What an omitted field yields is `RecordField.omitted`,
   derived once per field and shared by both encodings' readers.
@@ -34,7 +32,10 @@ the continuation policy and binding. The rules themselves are [TSON-SCHEMA] §5.
   `requireDocumentEnd`'s `IllegalStateException` fires on ordinary input with the diagnostics lost inside it.
 - Every rule that compares two decoded values asks `ValueIdentity`, never Java `equals`: a `byte[]` without it inverts
   the verdict, a FIXED `bytes` field rejecting the only document it can accept. At an atom's position it is the
-  atom's `identity`.
+  atom's `identity` of its own value, whatever class the field binds (`1` and `0x1` under `int32` are one value in a
+  `List<String>`): a bound value cannot stand in, a `String` keeping its spelling, so such a position reads the text
+  twice, decided when the reader is built. Annotations are in no identity, a tag only where the reader that chose by
+  it says so (`ValueIdentity.Selected`): a written tag cannot tell a restatement from a selection.
 - A map's count is validated in `MapAbstractReader.expectMapShape`, not in `readInto` — an empty brace never enters the
   entry loop, so a check there misses `min_items` while `max_items` reports correctly.
 - Records are closed under their type, and a repeated field or map key is an error, on the schemaless path too

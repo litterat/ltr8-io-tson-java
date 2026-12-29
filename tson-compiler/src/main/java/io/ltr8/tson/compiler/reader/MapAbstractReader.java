@@ -69,6 +69,12 @@ abstract class MapAbstractReader<T> implements TsonTypeReader<T> {
     final AtomVocabulary atoms;
     final TsonTypeReader<?> keyParser;
 
+    /** {@link #keyParser} as the entry loop reads it ({@link AtomTypeReader#identifying}). */
+    private final TsonTypeReader<?> keyRead;
+
+    /** Whether {@link #keyRead} hands back keys beside their identity, which {@link ValueIdentity#value} strips. */
+    private final boolean identified;
+
     /** The atom of the keys, which compares them; null where they are no atom. */
     private final RuntimeAtom<?, ?> keyAtom;
     final TsonTypeReader<?> valueParser;
@@ -105,6 +111,8 @@ abstract class MapAbstractReader<T> implements TsonTypeReader<T> {
         this.body = body;
         this.atoms = atoms;
         this.keyParser = keyParser;
+        this.keyRead = AtomTypeReader.identifying(keyParser);
+        this.identified = keyRead != keyParser;
         this.keyAtom = AtomTypeReader.atomAt(keyParser);
         this.valueParser = valueParser;
         this.schemaLocation = schemaLocation;
@@ -186,13 +194,18 @@ abstract class MapAbstractReader<T> implements TsonTypeReader<T> {
             }
             String keySegment = keySegmentFor(keyPeek);
             int before = ctx.reported();
-            Object key = keyParser.read(ctx.field(keySegment));
+            Object key = keyRead.read(ctx.field(keySegment));
+            Object identity = null;
+            if (key != null) {
+                identity = ValueIdentity.of(keyAtom, atoms, key);
+                key = identified ? ValueIdentity.value(key) : key;
+            }
             if (!(keyPeek instanceof TokenEvent) && key != null) {
                 // An annotated key is known once read: the steps that follow carry it rather than the placeholder.
                 keySegment = ValueIdentity.nameOf(key) instanceof String name ? name : String.valueOf(key);
             }
             if (ctx.reported() == before) {
-                if (!seen.add(ValueIdentity.of(keyAtom, atoms, key))) {
+                if (!seen.add(identity)) {
                     ctx.field(keySegment).report(rules.duplicateKey(keySegment));
                 } else if (names != null && ValueIdentity.nameOf(key) instanceof String name) {
                     Optional<ConfusableScope.Collision> collision = names.add(name);

@@ -162,6 +162,17 @@ public final class IntegerTypeConstructor
         return new BigInteger[] {least, greatest};
     }
 
+    /**
+     * Every width's values are one value space ([TSON-SCHEMA] §5.5): {@code 1} read by {@code int8} and by {@code
+     * integer} is one integer, though the two widths hold it in two classes, so it compares as one wherever it was read.
+     */
+    static Object identity(Number value) {
+        if (value instanceof BigInteger big) {
+            return big.bitLength() < Long.SIZE ? (Object) big.longValue() : big;
+        }
+        return value.longValue();
+    }
+
     private static boolean holds(long least, long greatest, BigInteger[] range) {
         return range[0].compareTo(BigInteger.valueOf(least)) >= 0 && range[1].compareTo(BigInteger.valueOf(greatest)) <= 0;
     }
@@ -217,6 +228,11 @@ public final class IntegerTypeConstructor
          */
         public IntegerFormat format() {
             return format;
+        }
+
+        @Override
+        protected final Object key(T value) {
+            return IntegerTypeConstructor.identity((Number) value);
         }
 
         private String readString(CharSequence text, int begin, int end) {

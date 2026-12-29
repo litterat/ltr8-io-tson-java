@@ -35,7 +35,7 @@ final class BindMapBuilder implements MapBuilder {
         MapPlan plan = MapPlan.of(name, definition, context);
         BindMapBuilder builder = new BindMapBuilder(null, null, null);
         return plan.objectForm()
-                ? new MapObjectReader(plan, null, null, plan.schemaValue(), builder)
+                ? new MapObjectReader(plan, null, null, null, plan.schemaValue(), builder)
                 : new MapPairsReader(plan, plan.schemaKey(), plan.schemaValue(), builder);
     };
 
@@ -103,9 +103,10 @@ final class BindMapBuilder implements MapBuilder {
                         + targetName + "'s key binds");
                 return map;
             }
-            return new MapObjectReader(plan, keyRead, key.bridge().orElse(null), value, builder);
+            return new MapObjectReader(plan, keyRead, key.dataClass(), key.bridge().orElse(null), value, builder);
         }
         MapPairsReader pairs = (MapPairsReader) map;
+        BindTargets.keepsVariants(pairs.key(), keyClass, what + "'s key", targetName + "'s key", "keys", mismatches);
         return new MapPairsReader(pairs.plan(),
                 BindTargets.to(pairs.key(), keyClass, what + "'s key", targetName + "'s key", mismatches),
                 BindTargets.to(pairs.value(), target.valueDataClass(), what + "'s value", targetName + "'s value",

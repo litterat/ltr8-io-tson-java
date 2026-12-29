@@ -11,6 +11,7 @@ import io.ltr8.tson.json.JsonTypeReader;
 import io.ltr8.tson.json.stream.JsonEvent;
 
 import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -37,14 +38,24 @@ final class MapObjectReader implements JsonTypeReader<Object> {
     /** What makes the key's class of the parsed key, where its target reaches it through a bridge; else null. */
     private final DataClassBridge keyBridge;
 
+    /**
+     * Whether a key is compared by the atom's natural read of its member name: its target holds another class than
+     * the atom's natural type, or reaches it through a bridge, so the key handed on cannot say what the schema's key
+     * type compares it as.
+     */
+    private final boolean keyByName;
+
     private final JsonTypeReader<?> value;
     private final MapBuilder builder;
 
-    MapObjectReader(MapPlan plan, MethodHandle keyRead, DataClassBridge keyBridge, JsonTypeReader<?> value,
-                    MapBuilder builder) {
+    /** {@code keyClass} is what {@code keyRead} reads to, null with it. */
+    MapObjectReader(MapPlan plan, MethodHandle keyRead, Class<?> keyClass, DataClassBridge keyBridge,
+                    JsonTypeReader<?> value, MapBuilder builder) {
         this.plan = plan;
         this.keyRead = keyRead;
         this.keyBridge = keyBridge;
+        this.keyByName = keyBridge != null || keyClass != null && !MethodType.methodType(keyClass).wrap().returnType()
+                .isAssignableFrom(MethodType.methodType(plan.keyAtom().naturalType()).wrap().returnType());
         this.value = value;
         this.builder = builder;
     }
@@ -95,7 +106,9 @@ final class MapObjectReader implements JsonTypeReader<Object> {
                 // as a repeat of the first.
                 continue;
             }
-            Object identity = ValueIdentity.of(plan.keyAtom(), plan.atoms(), key);
+            // The one second read, where the key handed on is no value of the atom's natural type.
+            Object identity = keyByName ? plan.keyAtom().identity(plan.keyAtom().read(member.name()))
+                    : ValueIdentity.of(plan.keyAtom(), plan.atoms(), key);
             Integer slot = byIdentity.putIfAbsent(identity, keys.size());
             if (slot != null) {
                 at.report(plan.rules().duplicateKey(member.name()));

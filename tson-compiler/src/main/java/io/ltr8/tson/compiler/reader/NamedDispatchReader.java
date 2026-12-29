@@ -14,10 +14,12 @@ import io.ltr8.tson.compiler.stream.TokenEvent;
 import io.ltr8.tson.compiler.stream.TsonEvent;
 import io.ltr8.tson.schema.meta.TypeExpr;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 /**
@@ -47,6 +49,15 @@ final class NamedDispatchReader implements TsonTypeReader<Object> {
     private final Predicate<String> inScope;
 
     /**
+     * Whether a value is handed on beside the variant read it ({@link ValueIdentity.Selected}), for a position
+     * judging identity: {@link #identifying}.
+     */
+    private final boolean identifies;
+
+    /** Each variant's reader as an identity-judging position reads it, built on the first value it reads. */
+    private final Map<TypeExpr, TsonTypeReader<?>> identifyingReaders;
+
+    /**
      * @param candidateNames the variants as declared, for a message to list
      * @param selects        every name a tag may carry, to the variant it selects
      * @param spendTag       the variants that are choices, at which the value is read without the tag that named them
@@ -57,6 +68,15 @@ final class NamedDispatchReader implements TsonTypeReader<Object> {
                         Map<String, TypeExpr> selects, Set<TypeExpr> spendTag, Map<String, List<String>> selectsNone,
                         TsonTypeReaderResolver resolver, Map<DiscriminationClass, TypeExpr> untaggedRecovery,
                         Predicate<String> inScope) {
+        this(positionName, missingTypeRefMessage, candidateNames, selects, spendTag, selectsNone, resolver,
+                untaggedRecovery, inScope, false);
+    }
+
+    private NamedDispatchReader(String positionName, String missingTypeRefMessage, Set<String> candidateNames,
+                                Map<String, TypeExpr> selects, Set<TypeExpr> spendTag,
+                                Map<String, List<String>> selectsNone, TsonTypeReaderResolver resolver,
+                                Map<DiscriminationClass, TypeExpr> untaggedRecovery, Predicate<String> inScope,
+                                boolean identifies) {
         this.positionName = positionName;
         this.missingTypeRefMessage = missingTypeRefMessage;
         this.candidateNames = candidateNames;
@@ -66,6 +86,27 @@ final class NamedDispatchReader implements TsonTypeReader<Object> {
         this.resolver = resolver;
         this.untaggedRecovery = untaggedRecovery;
         this.inScope = inScope;
+        this.identifies = identifies;
+        this.identifyingReaders = identifies ? new ConcurrentHashMap<>() : Map.of();
+    }
+
+    /**
+     * This dispatch at a position judging identity ([TSON-SCHEMA] §7.5): each value beside the variant that read it,
+     * whichever name its tag spelled or its class recovered it by, so values of two variants are two values.
+     */
+    NamedDispatchReader identifying() {
+        return new NamedDispatchReader(positionName, missingTypeRefMessage, candidateNames, selects, spendTag,
+                selectsNone, resolver, untaggedRecovery, inScope, true);
+    }
+
+    private Object read(TypeExpr variant, TsonReadContext ctx) {
+        TsonTypeReader<?> reader = resolver.resolve(variant);
+        if (!identifies) {
+            return reader.read(ctx);
+        }
+        Object value = identifyingReaders.computeIfAbsent(variant, ignored -> AtomTypeReader.identifying(reader))
+                .read(ctx);
+        return value == null ? null : new ValueIdentity.Selected(value, variant, AtomTypeReader.atomAt(reader));
     }
 
     /** Whether an untagged value of {@code valueClass} is recovered to a variant rather than refused. */
@@ -76,6 +117,26 @@ final class NamedDispatchReader implements TsonTypeReader<Object> {
     /** The variant an untagged value of {@code valueClass} is recovered to, or {@code null} where none is. */
     TypeExpr recoveredTo(DiscriminationClass valueClass) {
         return untaggedRecovery.get(valueClass);
+    }
+
+    /** The choice, as a message names it. */
+    String positionName() {
+        return positionName;
+    }
+
+    /** The declared variants a value can reach: each named one, and one written in place where its class does. */
+    List<TypeExpr> variants() {
+        List<TypeExpr> variants = new ArrayList<>();
+        for (String written : candidateNames) {
+            TypeExpr named = selects.get(written);
+            if (named != null) {
+                variants.add(named);
+            } else {
+                untaggedRecovery.values().stream().filter(inPlace -> inPlace.text().equals(written)).findFirst()
+                        .ifPresent(variants::add);
+            }
+        }
+        return variants;
     }
 
     /**
@@ -112,7 +173,7 @@ final class NamedDispatchReader implements TsonTypeReader<Object> {
                 if (spendTag.contains(variant)) {
                     TsonReadContext.spendTypeRef(ctx);
                 }
-                return resolver.resolve(variant).read(ctx);
+                return read(variant, ctx);
             }
             List<String> among = selectsNone.get(ref);
             if (among != null) {
@@ -166,7 +227,7 @@ final class NamedDispatchReader implements TsonTypeReader<Object> {
         DiscriminationClass valueClass = classOf(event);
         TypeExpr variant = valueClass == null ? null : untaggedRecovery.get(valueClass);
         if (variant != null) {
-            return resolver.resolve(variant).read(ctx);
+            return read(variant, ctx);
         }
         ctx.report(Diagnostic.Code.TYPE_MISMATCH,
                 "'" + positionName + "' has no variant matching this untagged value -- expected a value of one "

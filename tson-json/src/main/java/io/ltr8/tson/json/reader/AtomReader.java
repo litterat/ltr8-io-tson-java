@@ -19,6 +19,7 @@ import io.ltr8.tson.schema.unicode.IdentifierType;
 import io.ltr8.tson.schema.meta.Top;
 
 import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodType;
 import java.util.Optional;
 
 /**
@@ -73,11 +74,23 @@ final class AtomReader<T> implements JsonTypeReader<T> {
      */
     private final boolean reference;
 
+    /** Whether {@link #bound} reads a class other than the atom's natural type, which compares as the atom does not. */
+    private final boolean another;
+
+    /**
+     * Whether a read hands back the value beside its identity ({@link ValueIdentity.Identified}): a position judging
+     * identity that binds {@link #another} class, whose value cannot say what the schema's type compares it as.
+     */
+    private final boolean identifies;
+
     private AtomReader(String name, RuntimeAtom<?, ?> atom, MethodHandle bound,
-                       JsonSchemaLocation schemaLocation, IdentifierProfile names, boolean reference) {
+                       JsonSchemaLocation schemaLocation, IdentifierProfile names, boolean reference,
+                       boolean another, boolean identifies) {
         this.name = name;
         this.atom = atom;
         this.bound = bound;
+        this.another = another;
+        this.identifies = identifies;
         this.form = AtomForm.of(atom);
         this.schemaLocation = schemaLocation;
         this.names = names;
@@ -96,7 +109,7 @@ final class AtomReader<T> implements JsonTypeReader<T> {
     private static JsonTypeReader<?> of(String name, Top definition, ValueReaderContext context) {
         IdentifierProfile names = definition instanceof IdentifierType identifier ? identifier.profile() : null;
         return new AtomReader<>(name, atomOf(name, definition, context.linked()), null, context.locationOf(name),
-                names, definition instanceof RefBody);
+                names, definition instanceof RefBody, false, false);
     }
 
     /**
@@ -111,13 +124,14 @@ final class AtomReader<T> implements JsonTypeReader<T> {
     }
 
     /**
-     * The atom {@code reader} reads through, past a tree's node, or null where it reads none -- a structure, or a
-     * position whose value a bridge carries, which compares as its class does ({@link ValueIdentity}).
+     * The atom {@code reader} reads through, past a tree's node and a bridge, or null where it reads none: a
+     * structure.
      */
     static RuntimeAtom<?, ?> atomAt(JsonTypeReader<?> reader) {
         return switch (reader) {
             case AtomReader<?> position -> position.atom;
             case TreeAtomReader node -> atomAt(node.delegate());
+            case BridgedReader bridged -> atomAt(bridged.wire());
             case null, default -> null;
         };
     }
@@ -138,7 +152,23 @@ final class AtomReader<T> implements JsonTypeReader<T> {
         if (target == String.class && (form == AtomForm.NUMBER || form == AtomForm.NUMBER_OR_STRING)) {
             throw new AtomBindException("a number-carried atom binds no String");
         }
-        return new AtomReader<>(name, atom, AtomReads.bound(atom, target), schemaLocation, names, reference);
+        boolean another = !MethodType.methodType(target).wrap().returnType()
+                .isAssignableFrom(MethodType.methodType(atom.naturalType()).wrap().returnType());
+        return new AtomReader<>(name, atom, AtomReads.bound(atom, target), schemaLocation, names, reference, another,
+                false);
+    }
+
+    /**
+     * {@code reader} as a position that judges identity reads it ([TSON-SCHEMA] §7.5, [TSON-DATA] §2.6): an atom bound
+     * to another class than its natural type hands back each value beside the identity the atom's natural read of the
+     * same content has, so the schema's type, not the bound class, says which two values are one. Every other reader
+     * is returned as it is, and its values compare as {@link ValueIdentity#of} says.
+     */
+    static JsonTypeReader<?> identifying(JsonTypeReader<?> reader) {
+        return reader instanceof AtomReader<?> atom && atom.another
+                ? new AtomReader<>(atom.name, atom.atom, atom.bound, atom.schemaLocation, atom.names, atom.reference,
+                        true, true)
+                : reader;
     }
 
     @Override
@@ -166,7 +196,11 @@ final class AtomReader<T> implements JsonTypeReader<T> {
                 case io.ltr8.tson.schema.meta.ValueRef<?> reference -> reference.name();
                 default -> content;
             };
-            return names != null && NameHygiene.refusesValue(ctx, named, names) ? null : value;
+            if (names != null && NameHygiene.refusesValue(ctx, named, names)) {
+                return null;
+            }
+            // The one second read: the atom's own value, which the bound one cannot stand in for.
+            return identifies ? (T) new ValueIdentity.Identified(value, atom.identity(atom.read(content))) : value;
         } catch (UnsupportedOperationException gap) {
             // A value this library cannot judge yet, such as a type named by a qualified name (`geo.address<T>`).
             ctx.report(Diagnostic.Code.NOT_IMPLEMENTED, gap.getMessage(), "a value this library can judge", content);

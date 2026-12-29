@@ -8,6 +8,7 @@ import io.ltr8.tson.json.atom.JsonAtoms;
 import io.ltr8.tson.json.stream.JsonEvent;
 import io.ltr8.tson.schema.ChoiceSelection;
 import io.ltr8.tson.schema.TsonSchema;
+import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.meta.EntryDisplayName;
 import io.ltr8.tson.schema.meta.ChoiceBody;
 import io.ltr8.tson.schema.meta.RecordBody;
@@ -76,6 +77,77 @@ final class DispatchChoiceReader implements JsonTypeReader<Object> {
     /** Whether a name is one of the scope holding the choice, where its {@code $type} is read ([TSON-SCHEMA] §7.9). */
     private final Predicate<String> inScope;
 
+    /** Every name {@link #routes} holds, to the variant it selects: the variant a value of that name is. */
+    private final Map<String, TypeExpr> variantOf;
+
+    /**
+     * Whether a value is handed on beside the variant that read it ({@link ValueIdentity.Selected}), for a position
+     * judging identity: {@link #identifying}.
+     */
+    private final boolean identifies;
+
+    private DispatchChoiceReader(DispatchChoiceReader of, Map<DiscriminationClass, JsonTypeReader<?>> readerByClass,
+                                 Map<String, Route> routes) {
+        this.name = of.name;
+        this.variants = of.variants;
+        this.schemaLocation = of.schemaLocation;
+        this.byClass = of.byClass;
+        this.readerByClass = readerByClass;
+        this.routes = routes;
+        this.selectsNone = of.selectsNone;
+        this.inScope = of.inScope;
+        this.variantOf = of.variantOf;
+        this.identifies = true;
+    }
+
+    /**
+     * This dispatch at a position judging identity ([TSON-SCHEMA] §7.5): each variant read as such a position reads
+     * it, and its value handed on beside the variant, so values of two variants are two values and a name an alias
+     * or a subtype spells is the variant it selects.
+     */
+    DispatchChoiceReader identifying(AtomVocabulary atoms) {
+        Map<DiscriminationClass, JsonTypeReader<?>> kinds = new LinkedHashMap<>();
+        readerByClass.forEach((kind, reader) -> kinds.put(kind, ValueIdentity.identifying(reader, atoms)));
+        Map<String, Route> table = new LinkedHashMap<>();
+        routes.forEach((written, route) -> {
+            JsonTypeReader<?> entry = ValueIdentity.identifying(route.entry(), atoms);
+            table.put(written, entry == route.entry() ? route
+                    : new Route(entry, route.inline() == route.entry() ? entry : route.inline(), route.keyed()));
+        });
+        return new DispatchChoiceReader(this, Map.copyOf(kinds), Map.copyOf(table));
+    }
+
+    /** The choice, as a message names it. */
+    String name() {
+        return name;
+    }
+
+    /**
+     * The declared variants a value can reach, as written, to the reader that reads each: a named one by its tag,
+     * and one written in place where its class does.
+     */
+    Map<String, JsonTypeReader<?>> variantReaders() {
+        Map<String, JsonTypeReader<?>> readers = new LinkedHashMap<>();
+        for (String written : variants) {
+            Route route = routes.get(written);
+            if (route != null) {
+                readers.put(written, route.entry());
+            } else {
+                byClass.forEach((kind, inPlace) -> {
+                    if (inPlace.text().equals(written)) {
+                        readers.put(written, readerByClass.get(kind));
+                    }
+                });
+            }
+        }
+        return readers;
+    }
+
+    private Object selected(Object value, TypeExpr variant, JsonTypeReader<?> reader) {
+        return identifies && value != null ? new ValueIdentity.Selected(value, variant, AtomReader.atomAt(reader))
+                : value;
+    }
+
     private DispatchChoiceReader(String name, ChoiceBody body, ValueReaderContext context,
                                  JsonSchemaLocation schemaLocation) {
         this.name = name;
@@ -110,6 +182,8 @@ final class DispatchChoiceReader implements JsonTypeReader<Object> {
         this.routes = Map.copyOf(table);
         this.selectsNone = selection.selectsNone();
         this.inScope = context.linked().entries()::containsKey;
+        this.variantOf = Map.copyOf(selection.selects());
+        this.identifies = false;
     }
 
     /**
@@ -175,7 +249,7 @@ final class DispatchChoiceReader implements JsonTypeReader<Object> {
         Optional<DiscriminationClass> arriving = DiscriminationClass.ofKind(first);
         JsonTypeReader<?> variant = arriving.map(readerByClass::get).orElse(null);
         if (variant != null) {
-            return variant.read(ctx);
+            return selected(variant.read(ctx), byClass.get(arriving.get()), variant);
         }
         return untagged(ctx, first, arriving);
     }
@@ -198,7 +272,7 @@ final class DispatchChoiceReader implements JsonTypeReader<Object> {
         }
         Route route = routes.get(tag.type());
         if (route != null) {
-            return route.read(ctx, tag);
+            return selected(route.read(ctx, tag), variantOf.get(tag.type()), route.entry());
         }
         List<String> among = selectsNone.get(tag.type());
         if (among != null) {

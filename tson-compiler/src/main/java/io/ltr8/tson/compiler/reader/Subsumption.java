@@ -85,7 +85,7 @@ public final class Subsumption {
                                                 Map<String, Set<String>> namesMeaning,
                                                 TsonTypeReaderResolver resolver) {
         return new VariantSchemaReader(name, admitting(List.of(name), namesMeaning), ownParser,
-                admitting(TypeChain.subtypesOf(definition), namesMeaning), resolver);
+                meaning(TypeChain.subtypesOf(definition), namesMeaning), resolver);
     }
 
     /**
@@ -127,10 +127,15 @@ public final class Subsumption {
      * written name runs the same reader and reports under the name the author typed.
      */
     public static Set<String> admitting(Collection<String> names, Map<String, Set<String>> namesMeaning) {
-        Set<String> admitted = new LinkedHashSet<>();
+        return meaning(names, namesMeaning).keySet();
+    }
+
+    /** {@link #admitting}'s names, each to the one of {@code names} it means. */
+    static Map<String, String> meaning(Collection<String> names, Map<String, Set<String>> namesMeaning) {
+        Map<String, String> admitted = new LinkedHashMap<>();
         for (String name : names) {
-            admitted.add(name);
-            admitted.addAll(namesMeaning.getOrDefault(name, Set.of()));
+            admitted.putIfAbsent(name, name);
+            namesMeaning.getOrDefault(name, Set.of()).forEach(alias -> admitted.putIfAbsent(alias, name));
         }
         return admitted;
     }
