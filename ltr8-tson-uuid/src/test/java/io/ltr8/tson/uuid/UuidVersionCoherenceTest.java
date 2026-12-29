@@ -1,7 +1,8 @@
-package io.ltr8.tson;
+package io.ltr8.tson.uuid;
 
+import io.ltr8.tson.Tson;
 import io.ltr8.tson.base.SchemaValidationException;
-import io.ltr8.tson.bundled.BundledTson;
+import io.ltr8.tson.schema.TsonBundledSchemas;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -14,14 +15,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class UuidVersionCoherenceTest {
 
+    private static Tson processor() {
+        return Tson.builder().library(TsonUuid.LIBRARY).build();
+    }
+
     private static String schema(String id, String declaration) {
         return """
                 !!id:"https://example.test/%s.tn"
-                !!import:"https://tson.io/2027/41/m/meta.tn"
-                !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
-                !!import:"https://tson.io/2027/41/m/net.tn"
+                !!import:"%s"
+                !!import:"%s"
                 !schema { %s }
-                """.formatted(id, declaration);
+                """.formatted(id, TsonBundledSchemas.META_ID, TsonUuid.ID, declaration);
     }
 
     @Test
@@ -29,7 +33,7 @@ class UuidVersionCoherenceTest {
         for (String declaration : new String[] {"v => !uuid ^ { versions: [16] }", "v => !uuid ^ { versions: [4 99] }",
                 "v => !uuid_type { versions: [16] }"}) {
             SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
-                    () -> BundledTson.of().resolve(schema("uuid-version-past-field", declaration)), declaration);
+                    () -> processor().resolve(schema("uuid-version-past-field", declaration)), declaration);
             assertTrue(thrown.getMessage().matches("(?s).*versions holds (16|99), outside 0-15.*"),
                     thrown.getMessage());
         }
@@ -41,14 +45,14 @@ class UuidVersionCoherenceTest {
                 "v => !uuid_type { variants: [MICROSOFT_COMPATIBLE RESERVED_FUTURE]  versions: [7] }",
                 "n => !uuid ^ { variants: [NCS_COMPATIBLE] }  v => !n ^ { versions: [4] }"}) {
             SchemaValidationException thrown = assertThrows(SchemaValidationException.class,
-                    () -> BundledTson.of().resolve(schema("uuid-version-conflict", declaration)), declaration);
+                    () -> processor().resolve(schema("uuid-version-conflict", declaration)), declaration);
             assertTrue(thrown.getMessage().contains("does not hold IETF"), thrown.getMessage());
         }
     }
 
     @Test
     void bothEndsOfTheFieldLoadAndRead() {
-        Tson tson = BundledTson.of();
+        Tson tson = processor();
         tson.resolve(schema("uuid-version-ends", """
                 v0 => !uuid ^ { versions: [0] }  v15 => !uuid ^ { variants: [IETF]  versions: [15] }
                   holder => { a?: v0?  b?: v15? }"""));
