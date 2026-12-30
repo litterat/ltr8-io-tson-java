@@ -40,6 +40,8 @@ public final class IriDiagnostics {
             case PORT -> at(reference, i, index) + " in the port, which is digits only";
             case COLON_IN_FIRST_SEGMENT -> "has ':' at index " + index + " in its first segment, which a relative "
                     + "reference may not hold (RFC 3986 §4.2) and a scheme may not precede";
+            // A minor version of the library may add a reason, and a consumer may resolve one newer than this.
+            default -> "is refused as " + reason + " at index " + index;
         };
     }
 

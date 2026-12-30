@@ -101,6 +101,13 @@ class HostPortFacetTest {
         refuses("ascii", "xn--bcher-kva.example", Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, "(refuse_idn: true)");
     }
 
+    /** The library refuses both for one reason, and only one of them for the facet. */
+    @Test
+    void underRefuseIdnAHostMalformedOtherwiseIsStillAFormError() {
+        refuses("ascii", "-bad.example:80", Diagnostic.Code.ATOM_FORM_INVALID, "is not a host and port");
+        refuses("ascii", "a..example:80", Diagnostic.Code.ATOM_FORM_INVALID, "is not a host and port");
+    }
+
     @Test
     void refuseNoPortAdmitsAPortAndRefusesItsAbsence() {
         admits("ported", "example.com:0");

@@ -1,7 +1,6 @@
 package io.ltr8.tson.internet;
 
 import io.ltr8.internet.HostName;
-import io.ltr8.internet.HostNameConstraintException.Constraint;
 import io.ltr8.internet.HostNameFormat;
 import io.ltr8.internet.HostSyntaxException.Reason;
 import io.ltr8.tson.base.diagnostics.HostDiagnostics;
@@ -15,8 +14,7 @@ import io.ltr8.unicode.units.Quote;
 
 /**
  * net.tn's {@code hostname_type} as the atom held in a definition's place: its natural type {@link HostName}, written
- * as its canonical text, the U-labels, and the text as written. {@code refuse_idn} is the format's {@code allowIdn}
- * negated.
+ * as its canonical text, the U-labels, and the text as written. {@code refuse_idn} is the format's option of that name.
  */
 public final class HostnameTypeConstructor
         extends AtomTypeConstructor<HostnameType, HostnameTypeConstructor.HostnameAtom> {
@@ -37,7 +35,7 @@ public final class HostnameTypeConstructor
 
     @Override
     public HostnameAtom construct(HostnameType definition) {
-        HostNameFormat format = HostNameFormat.builder().allowIdn(!definition.refuseIdn())
+        HostNameFormat format = HostNameFormat.builder().refuseIdn(definition.refuseIdn())
                 .readRefusal(Refusal.INSTANCE).writeRefusal(Refusal.INSTANCE).build();
         return new HostnameAtom(definition, format, methods());
     }
@@ -78,28 +76,19 @@ public final class HostnameTypeConstructor
         @Override
         public RuntimeException syntax(CharSequence text, int from, int to, HostNameFormat format, Reason reason,
                 int index) {
+            if (reason == Reason.INTERNATIONALIZED_LABEL) {
+                // Refused by the facet and not by the grammar, so it is the type that excludes the name.
+                return new AtomValidationException(Quote.of(text, from, to)
+                        + " has an internationalized label, and this type admits only names of ASCII labels "
+                        + "(refuse_idn: true)", "a host name with no internationalized label");
+            }
             return new AtomParseException(Quote.of(text, from, to) + " is not a host name: it "
                     + HostDiagnostics.detail(text, from, to, reason, index), "a host name");
         }
 
         @Override
-        public RuntimeException constraint(CharSequence text, int from, int to, HostNameFormat format,
-                Constraint constraint) {
-            return switch (constraint) {
-                case ALLOW_IDN -> new AtomValidationException(Quote.of(text, from, to)
-                        + " is an internationalized host name, and this type admits only names of ASCII labels "
-                        + "(refuse_idn: true)", "a host name with no internationalized label");
-            };
-        }
-
-        @Override
         public RuntimeException syntax(CharSequence text, HostNameFormat format, Reason reason, int index) {
             return syntax(text, 0, text.length(), format, reason, index);
-        }
-
-        @Override
-        public RuntimeException constraint(CharSequence text, HostNameFormat format, Constraint constraint) {
-            return constraint(text, 0, text.length(), format, constraint);
         }
     }
 }

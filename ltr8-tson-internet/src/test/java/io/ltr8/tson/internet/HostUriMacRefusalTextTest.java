@@ -156,11 +156,11 @@ class HostUriMacRefusalTextTest {
                     + "is at most 253",
                     "a host name"),
             refusal(ASCII_HOSTNAME, "b\u00FCcher.example", AtomValidationException.class,
-                    "\"b\u00FCcher.example\" is an internationalized host name, and this type admits only names of ASCII "
+                    "\"b\u00FCcher.example\" has an internationalized label, and this type admits only names of ASCII "
                     + "labels (refuse_idn: true)",
                     "a host name with no internationalized label"),
             refusal(ASCII_HOSTNAME, "xn--bcher-kva.example", AtomValidationException.class,
-                    "\"xn--bcher-kva.example\" is an internationalized host name, and this type admits only names of ASCII "
+                    "\"xn--bcher-kva.example\" has an internationalized label, and this type admits only names of ASCII "
                     + "labels (refuse_idn: true)",
                     "a host name with no internationalized label"),
             refusal(HOST, "fe80::1%eth0", AtomParseException.class,
@@ -282,7 +282,7 @@ class HostUriMacRefusalTextTest {
                     + "host",
                     "a URI"),
             refusal(URI, "foo/bar", AtomValidationException.class,
-                    "\"foo/bar\" is a relative reference, and the type requires a scheme",
+                    "\"foo/bar\" has no scheme, and the type requires one",
                     "an RFC 3986 URI"),
             refusal(IRI_REFERENCE, "https://example.com/\uE000", AtomParseException.class,
                     "\"https://example.com/\uE000\" is not a valid IRI (RFC 3987): it has U+E000 at index 20, a private-use "
@@ -313,7 +313,7 @@ class HostUriMacRefusalTextTest {
                     + "nowhere in an IRI",
                     "an IRI"),
             refusal(IRI, "caf\u00E9/men\u00FC", AtomValidationException.class,
-                    "\"caf\u00E9/men\u00FC\" is a relative reference, and the type requires a scheme",
+                    "\"caf\u00E9/men\u00FC\" has no scheme, and the type requires one",
                     "an RFC 3987 IRI"),
             refusal(MAC, "nope", AtomParseException.class,
                     "\"nope\" is not a valid MAC address -- expected RFC 9542's EUI-48 form, six hex octets separated "
@@ -372,7 +372,7 @@ class HostUriMacRefusalTextTest {
         refuses(AtomValidationException.class, "\"https://example.com/a#top\" has a fragment, which the type refuses",
                 "no fragment", () -> uri(none, none, none, Optional.empty(), Optional.empty(), false, true)
                         .read("https://example.com/a#top"));
-        refuses(AtomValidationException.class, "\"foo/bar\" is a relative reference, and the type requires a scheme",
+        refuses(AtomValidationException.class, "\"foo/bar\" has no scheme, and the type requires one",
                 "an RFC 3986 URI", () -> uri(none, none, none, Optional.empty(), Optional.empty(), true, false)
                         .read("foo/bar"));
     }
@@ -387,8 +387,8 @@ class HostUriMacRefusalTextTest {
                 "matching [^z]*", () -> web.read("https://a.example/z"));
         refuses(AtomValidationException.class, "\"" + decomposed + "#x\" (read as \"https://a.example/bü#x\" under "
                 + "NFC) has a fragment, which the type refuses", "no fragment", () -> web.read(decomposed + "#x"));
-        refuses(AtomValidationException.class, "\"bü\" (read as \"bü\" under NFC) is a relative reference, "
-                + "and the type requires a scheme", "an RFC 3987 IRI", () -> web.read("bü"));
+        refuses(AtomValidationException.class, "\"bü\" (read as \"bü\" under NFC) has no scheme, "
+                + "and the type requires one", "an RFC 3987 IRI", () -> web.read("bü"));
         refuses(AtomValidationException.class, "\"http://a.example/\" has scheme \"http\", and the type admits scheme "
                 + "one of (https)", "scheme one of (https)", () -> web.read("http://a.example/"));
     }

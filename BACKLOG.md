@@ -632,8 +632,6 @@ made.
   it lands.
   - `uuid_type.form`'s `COMPACT` and `BRACED` are refused as not implemented by `UuidTypeConstructor`: map `form` onto
     `UuidFormat`'s option, and word a brace's fault (ltr8-io/ltr8-uuid#62).
-  - `refuse_relative`, `refuse_fragment` and `refuse_idn` reach `allowRelative`, `allowFragment` and `allowIdn`
-    inverted: pass each straight through once the options are renamed (ltr8-io/ltr8-internet#80).
   - `decimal_type`'s `total_digits` and `fraction_digits` are judged by `DecimalTypeConstructor` beside the format:
     hand them to `DecimalFormat` once it counts a value's digits (ltr8-io/ltr8-number#74).
 

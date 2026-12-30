@@ -21,8 +21,8 @@ import java.net.URI;
  * net.tn's {@code uri_type} as the atom held in a definition's place: its natural type {@link Iri}, the text as
  * written, and {@code java.net.URI}, which holds a reference as {@link Iri#toJavaUri} converts it.
  *
- * <p>{@code schemes} is the format's option of that name, and {@code refuse_relative} and {@code refuse_fragment} its
- * {@code allowRelative} and {@code allowFragment} negated. The {@code text_type} facets are judged beside the format,
+ * <p>{@code schemes}, {@code refuse_relative} and {@code refuse_fragment} are the format's options of those names.
+ * The {@code text_type} facets are judged beside the format,
  * after the reference's, on the text in the type's form ({@link TextFacets}), and the format's own maximum stands, a
  * text past it a refusal.
  *
@@ -52,7 +52,7 @@ public final class UriTypeConstructor extends AtomTypeConstructor<UriType, UriTy
     @Override
     public UriAtom construct(UriType definition) {
         IriFormat.Builder builder = IriFormat.builder().grammar(Iri.Grammar.URI)
-                .allowRelative(!definition.refuseRelative()).allowFragment(!definition.refuseFragment())
+                .refuseRelative(definition.refuseRelative()).refuseFragment(definition.refuseFragment())
                 .readRefusal(Refusal.INSTANCE).writeRefusal(Refusal.INSTANCE);
         definition.schemes().ifPresent(builder::schemes);
         IriFormat format;
@@ -152,6 +152,14 @@ public final class UriTypeConstructor extends AtomTypeConstructor<UriType, UriTy
         public RuntimeException syntax(CharSequence text, int from, int to, IriFormat format, Reason reason,
                 int index) {
             String subject = WrittenText.subject(text, from, to);
+            // A facet's refusal, and not the grammar's, is the type excluding a value that is one.
+            if (reason == Reason.MISSING_SCHEME) {
+                return new AtomValidationException(
+                        subject + " has no scheme, and the type requires one", "an RFC 3986 URI");
+            }
+            if (reason == Reason.FRAGMENT) {
+                return new AtomValidationException(subject + " has a fragment, which the type refuses", "no fragment");
+            }
             // A character beyond US-ASCII makes the text an IRI (RFC 3987), which is iri_type's family, so the
             // refusal points at the other family rather than at the URI grammar; the library says it first.
             return new AtomParseException(reason == Reason.NON_ASCII
@@ -174,8 +182,6 @@ public final class UriTypeConstructor extends AtomTypeConstructor<UriType, UriTy
             return switch (constraint) {
                 case MIN_LENGTH, MAX_LENGTH -> new IllegalStateException(constraint + " reached a reference's "
                         + "constraint refusal, which the library answers through length");
-                case ALLOW_RELATIVE -> new AtomValidationException(
-                        subject + " is a relative reference, and the type requires a scheme", "an RFC 3986 URI");
                 case SCHEMES -> {
                     String admitted = "scheme one of (" + String.join(", ", format.schemes().orElseThrow()) + ")";
                     yield new AtomValidationException(schemeEnd < 0
@@ -183,8 +189,6 @@ public final class UriTypeConstructor extends AtomTypeConstructor<UriType, UriTy
                             : subject + " has scheme " + Quote.of(text.subSequence(from, schemeEnd).toString())
                                     + ", and the type admits " + admitted, admitted);
                 }
-                case ALLOW_FRAGMENT -> new AtomValidationException(subject + " has a fragment, which the type refuses",
-                        "no fragment");
             };
         }
 

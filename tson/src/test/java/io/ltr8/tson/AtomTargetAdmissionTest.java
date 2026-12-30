@@ -89,7 +89,7 @@ class AtomTargetAdmissionTest {
     @Test
     void aTextTargetDoesNotSkipTheFamilysOwnValidation() {
         ReadException e = assertThrows(ReadException.class, () -> tson("  t => { u: uri }", UriAsText.class)
-                .objectReader().read(doc("!t { u: \": : :\" }"), UriAsText.class));
+                .objectReader().read(doc("!t { u: \"https://x.test/a b\" }"), UriAsText.class));
         assertTrue(e.getMessage().contains("not a valid URI"), e.getMessage());
     }
 
