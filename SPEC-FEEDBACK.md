@@ -45,7 +45,7 @@ number under the group it belongs to.
 | `temporal.tn` | #8, #10, #11 |
 | `net.tn` | #9, #12, #15, #45, #46 |
 | `uuid.tn` | #4, #5, #6, #44 |
-| `http.tn` | #7, #47 |
+| `http.tn` | #7, #47, #49 |
 | `jsonpointer.tn` | #48 |
 | `policy.tn` | #28 |
 
@@ -1381,9 +1381,9 @@ since #17 count their lengths in UTF-8 bytes, ruled there, and would change befo
 `iri_type` does in `meta.tn`), so only they offer `min_length`, `max_length`, `length` and `pattern`. Of the rest,
 three have a value whose text varies without a useful bound:
 
-- **`media_type`.** Its parameters are unbounded in number and length, so no facet bounds it:
-  `content_type => !http.media_type_type { allow_parameters: true }` admits a 10 MB value, and an author cannot write
-  `max_length` to stop it. #17's library limit of 1,024 code points is a processor's and not the schema's.
+- **`media_type`.** Its parameters are unbounded in number and length, so no facet bounds it: a `media_type` admits a
+  10 MB value, and an author cannot write `max_length` to stop it. #17's library limit of 1,024 code points is a
+  processor's and not the schema's.
 - **`hostname`.** The 253 octets of its A-label form are the grammar's own bound. An author who wants a single label,
   or a short name for a column, cannot write it; `pattern` (`[^.]+\.example\.com`) is missing for the same reason.
 - **`host`.** As `hostname`, for the name member.
@@ -1429,23 +1429,24 @@ with no option set, an `allow…` option admits more than the standard, and a `r
 reaches its option inverted (`refuseSubnormal(!allow_subnormal)`).
 
 **What is running.** The suggested resolution below, in the libraries' documents and their constructors; Parts 1 and 2
-keep the old names. The seven are `refuse_…` facets defaulting to `false` and `allow_parameters` stands. Two facets
-have joined them, `numeric.float_type`'s `refuse_overflow` (#43) and `binary.bytes_type`'s `allow_missing_padding`
-(#42). A refinement moves a `refuse_x` from `false` to `true` and an `allow_x` from `true` to `false`, the direction
-read from the prefix, and the other way is refused. An old name is an unknown field.
+keep the old names. All eight are `refuse_…` facets defaulting to `false`: `allow_parameters` is `refuse_parameters`,
+which also moves what a `media_type` with no facet admits (#49). Two facets have joined them, `numeric.float_type`'s
+`refuse_overflow` (#43) and `binary.bytes_type`'s `allow_missing_padding` (#42). A refinement moves a `refuse_x` from
+`false` to `true` and an `allow_x` from `true` to `false`, the direction read from the prefix, and the other way is
+refused. An old name is an unknown field.
 
 | Constructor | Facet | Default |
 |---|---|---|
 | `numeric.float_type` | `refuse_nan`, `refuse_infinity`, `refuse_overflow`, `refuse_subnormal`, `refuse_negative_zero` | `false` |
 | `net.uri_type`, `net.iri_type` | `refuse_relative`, `refuse_fragment` | `false` |
 | `net.hostname_type` | `refuse_idn` | `false` |
-| `http.media_type_type` | `allow_parameters` | `false` |
+| `http.media_type_type` | `refuse_parameters` | `false` |
 | `binary.bytes_type` | `allow_missing_padding` | `false` |
 
 **Suggested resolution.** A permission facet is named for the direction it moves the type from what the constructor
 admits with no facet written, and its default is `false`: `allow_x` admits more, `refuse_x` admits less. The seven
 become `refuse_nan`, `refuse_infinity`, `refuse_subnormal`, `refuse_negative_zero`, `refuse_relative`,
-`refuse_fragment` and `refuse_idn`, each `~ false`; `allow_parameters` stands. net.tn's
+`refuse_fragment` and `refuse_idn`, each `~ false`, and `allow_parameters` becomes `refuse_parameters` (#49). net.tn's
 `uri => !uri_reference ^ { allow_relative: false }` is then `^ { refuse_relative: true }`. §5.7's rule for the kind
 is stated by prefix: an `allow_x` may go from `true` to `false` and a `refuse_x` from `false` to `true`, never the
 reverse. §5.4's, §5.5's and [TSON-DATA] §5.5's uses of the names follow.
@@ -1834,6 +1835,25 @@ list is `[media_range]`; there is no type for the field's whole comma-joined val
 
 **Suggested resolution.** `http.tn`'s document states the type; Part 1's table of the libraries' forms, where it
 stays, gains its row.
+
+### 49. [TSON-DATA] §5.5, §5.5: a `media_type` admits no parameters until an instance grants them
+
+**The problem.** [TSON-DATA] §5.5 gives `!media_type` no parameters, "a media type proper and not a `Content-Type`
+value", and §5.5 has a position that takes them declare an instance with `allow_parameters: true`. Both documents the
+type names define a media type with them: RFC 6838 §4.3 registers a type's parameters and RFC 9110 §8.3.1's
+`media-type` is `type "/" subtype parameters`. So the type with no facet written is narrower than its standard, its
+facet is §5.7's one permission that grants where the other seven withdraw (#35), and `media_range` beside it (#47)
+admits parameters with no facet. The value was never the narrower one: its identity, its canonical text and its host value
+all hold a parameter map.
+
+**What is running.** `http.media_type_type` has `refuse_parameters?: boolean ~ false` and no `allow_parameters`.
+`media_type` admits `text/plain;charset=utf-8`, tagged or at a typed position;
+`kind => !media_type ^ { refuse_parameters: true }` is the type and subtype alone, and a refinement moves the facet
+from `false` to `true` and never back. A parameter refused by the facet is a constraint violation whatever it holds,
+its own fault unread. `ltr8-http`'s format has the same option under the same name.
+
+**Suggested resolution.** `http.tn`'s document states the type as its standards do, with the facet that narrows it;
+[TSON-DATA] §5.5's "admits no parameters" and its table row's "without parameters" go.
 
 ## `jsonpointer.tn`
 

@@ -19,8 +19,7 @@ import java.util.Locale;
 /**
  * http.tn's {@code media_type_type} as the atom held in a definition's place: its natural type {@link MediaType}, read
  * through {@link HeldMediaTypes#COMMON} so a common media type is the instance held, and the text as written. The
- * facets are the format's options under their own names, but for {@code allow_parameters}: the format admits
- * parameters until it is told to refuse them, and the definition refuses them until it is told to admit them.
+ * facets are the format's options under their own names.
  */
 public final class MediaTypeTypeConstructor
         extends AtomTypeConstructor<MediaTypeType, MediaTypeTypeConstructor.MediaTypeAtom> {
@@ -45,7 +44,7 @@ public final class MediaTypeTypeConstructor
         MediaTypeFormat format;
         try {
             MediaTypeFormat.Builder builder = MediaTypeFormat.builder()
-                    .refuseParameters(!definition.allowParameters())
+                    .refuseParameters(definition.refuseParameters())
                     .readRefusal(Refusal.INSTANCE)
                     .writeRefusal(Refusal.INSTANCE);
             definition.types().ifPresent(builder::types);
@@ -97,7 +96,7 @@ public final class MediaTypeTypeConstructor
             if (reason == Reason.PARAMETER) {
                 // Refused by the facet and not by the grammar, so it is the type that excludes the value.
                 return new AtomValidationException(Quote.of(text, from, to) + " carries parameters, and this type "
-                        + "admits a media type without them (allow_parameters: false)",
+                        + "admits a media type without them (refuse_parameters: true)",
                         "a media type without parameters");
             }
             return new AtomParseException(Quote.of(text, from, to) + " is not a media type: it "

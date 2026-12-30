@@ -17,14 +17,14 @@ import java.util.Optional;
  * constraint value -- {@code MediaTypeTypeConstructor}'s atom does the reading, through an
  * {@link io.ltr8.http.MediaTypeFormat} whose options the facets are.
  *
- * <p>The facets: {@code allow_parameters} admits parameters (false by default); {@code types} lists the top-level
+ * <p>The facets: {@code refuse_parameters} admits a type and a subtype alone; {@code types} lists the top-level
  * types admitted; {@code suffixes} lists RFC 6839 structured suffixes, a suffix admitting a subtype ending
  * {@code +suffix} and the subtype that is the suffix itself. Names compare without ASCII case. {@code spec} is
  * pinned to RFC 6838, flat and a bare {@link String}.
  */
 @Typename(name = "http.media_type_type")
 public record MediaTypeType(TypeChain chain,
-        String spec, @Field("allow_parameters") boolean allowParameters,
+        String spec, @Field("refuse_parameters") boolean refuseParameters,
                             Optional<List<String>> types, Optional<List<String>> suffixes) implements Atom {
 
     @Record
@@ -36,27 +36,27 @@ public record MediaTypeType(TypeChain chain,
     }
 
     /** This body with an empty IS-A chain -- a value no resolver has placed in one. */
-    public MediaTypeType(String spec, boolean allowParameters, Optional<List<String>> types,
+    public MediaTypeType(String spec, boolean refuseParameters, Optional<List<String>> types,
             Optional<List<String>> suffixes) {
-        this(TypeChain.EMPTY, spec, allowParameters, types, suffixes);
+        this(TypeChain.EMPTY, spec, refuseParameters, types, suffixes);
     }
 
     @Override
     public MediaTypeType withChain(TypeChain chain) {
-        return new MediaTypeType(chain, spec, allowParameters, types, suffixes);
+        return new MediaTypeType(chain, spec, refuseParameters, types, suffixes);
     }
 
     /** {@code media_type_type.spec}'s pinned value. */
     public static final String SPEC = "https://www.rfc-editor.org/rfc/rfc6838";
 
-    /** http.tn's {@code media_type}, without parameters. */
+    /** http.tn's {@code media_type}. */
     public static final MediaTypeType UNCONSTRAINED =
             new MediaTypeType(SPEC, false, Optional.empty(), Optional.empty());
 
     /**
      * {@inheritDoc}
      *
-     * <p>{@link #allowParameters} is a permission, withdrawn but never granted back; {@link #types} and
+     * <p>{@link #refuseParameters} is set and never unset; {@link #types} and
      * {@link #suffixes} are member sets and only shrink, compared without case.
      */
     @Override
@@ -65,7 +65,7 @@ public record MediaTypeType(TypeChain chain,
             return List.of("refines a media_type with " + refined.getClass().getSimpleName());
         }
         List<String> violations = new ArrayList<>();
-        AtomNarrowing.checkFlag(violations, "allow_parameters", allowParameters, other.allowParameters);
+        AtomNarrowing.checkFlag(violations, "refuse_parameters", refuseParameters, other.refuseParameters);
         AtomNarrowing.checkSubset(violations, "types", types.orElse(List.of()), other.types.orElse(List.of()),
                 String::equalsIgnoreCase);
         AtomNarrowing.checkSubset(violations, "suffixes", suffixes.orElse(List.of()),

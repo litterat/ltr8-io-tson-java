@@ -1,4 +1,4 @@
-!!id:"https://tson.io/2027/41/m/http.tn?sha256=5e09f377088280276bb026df9ba091934fb14f45aa6144295affd9b26415e331"
+!!id:"https://tson.io/2027/41/m/http.tn?sha256=f2b915a31b0937b06f4b2958ec3efb0625c53ac503ac288fb5923416b3d2ebf4"
 !!import:"https://tson.io/2027/41/m/meta.tn?sha256=6e8d8c07da9cfb6cc956291f46b88bcf064c2da59a5aeecbb42ecb8227888da2"
 @doc:"""
   The TSON HTTP library: `media_type` and `media_range`. A schema imports it to
@@ -26,15 +26,15 @@
       folded and parameters sorted by name, each value a token where it is one,
       joined by `;` without whitespace.
 
-      Parameters are admitted only where `allow_parameters` is set, as in
-      `content_type => !http.media_type_type { allow_parameters: true }`.
+      `refuse_parameters` admits a type and a subtype alone, as in
+      `kind => !media_type ^ { refuse_parameters: true }`.
       `types` lists the top-level types admitted. `suffixes` lists RFC 6839
       structured suffixes: a suffix admits a subtype ending `+` and the suffix,
       and the subtype that is the suffix itself.
       """
     media_type_type => meta.atom & atom.specification & {
       spec?:             = "https://www.rfc-editor.org/rfc/rfc6838"
-      allow_parameters?: boolean ~ false
+      refuse_parameters?: boolean ~ false
       types?:            [text]
       suffixes?:         [text]
     }
@@ -61,7 +61,7 @@
     }
   }
 
-  @doc:"A media type without parameters: `text/html`, `application/ld+json`."
+  @doc:"A media type: `text/html`, `application/ld+json`, `text/plain;charset=utf-8`."
   @atom.ordering:NONE @atom.bounded:false
   media_type => !http.media_type_type {}
 
