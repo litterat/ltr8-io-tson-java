@@ -41,6 +41,8 @@ final class MediaTypeDiagnostics {
                     + " with no value";
             case DUPLICATE_PARAMETER -> "has the parameter " + Quote.of(fold(text, index, tokenEnd(text, index, to)))
                     + " twice, and parameters are a map";
+            // A minor version of the library may add a reason, and a consumer may resolve one newer than this.
+            default -> "is refused as " + reason + " at index " + (index - from);
         };
     }
 

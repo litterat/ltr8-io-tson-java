@@ -19,8 +19,8 @@ import java.util.Locale;
 /**
  * http.tn's {@code media_type_type} as the atom held in a definition's place: its natural type {@link MediaType}, read
  * through {@link HeldMediaTypes#COMMON} so a common media type is the instance held, and the text as written. The
- * facets are the format's options under their own names; {@code allow_parameters} is set from the definition, whose
- * default is false where the format's is true.
+ * facets are the format's options under their own names, but for {@code allow_parameters}: the format admits
+ * parameters until it is told to refuse them, and the definition refuses them until it is told to admit them.
  */
 public final class MediaTypeTypeConstructor
         extends AtomTypeConstructor<MediaTypeType, MediaTypeTypeConstructor.MediaTypeAtom> {
@@ -44,7 +44,8 @@ public final class MediaTypeTypeConstructor
     public MediaTypeAtom construct(MediaTypeType definition) {
         MediaTypeFormat format;
         try {
-            MediaTypeFormat.Builder builder = MediaTypeFormat.builder().allowParameters(definition.allowParameters())
+            MediaTypeFormat.Builder builder = MediaTypeFormat.builder()
+                    .refuseParameters(!definition.allowParameters())
                     .readRefusal(Refusal.INSTANCE)
                     .writeRefusal(Refusal.INSTANCE);
             definition.types().ifPresent(builder::types);
@@ -93,6 +94,12 @@ public final class MediaTypeTypeConstructor
         @Override
         public RuntimeException syntax(CharSequence text, int from, int to, MediaTypeFormat format, Reason reason,
                 int index) {
+            if (reason == Reason.PARAMETER) {
+                // Refused by the facet and not by the grammar, so it is the type that excludes the value.
+                return new AtomValidationException(Quote.of(text, from, to) + " carries parameters, and this type "
+                        + "admits a media type without them (allow_parameters: false)",
+                        "a media type without parameters");
+            }
             return new AtomParseException(Quote.of(text, from, to) + " is not a media type: it "
                     + MediaTypeDiagnostics.detail(text, from, to, reason, index), "a media type");
         }
@@ -111,9 +118,6 @@ public final class MediaTypeTypeConstructor
             return switch (constraint) {
                 case MIN_LENGTH, MAX_LENGTH -> new IllegalStateException(constraint + " reached the media type's "
                         + "constraint refusal, which the library answers through length");
-                case ALLOW_PARAMETERS -> new AtomValidationException(quoted + " carries parameters, and this type "
-                        + "admits a media type without them (allow_parameters: false)",
-                        "a media type without parameters");
                 case TYPES -> {
                     List<String> types = format.types().orElseThrow();
                     yield new AtomValidationException(quoted + " has the type " + Quote.of(folded(text, from, slash))

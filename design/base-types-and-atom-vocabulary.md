@@ -128,7 +128,8 @@ three are string-class, and each states its `String` read, the text as written o
 string returns the text given, never a canonical spelling, so a `List<String>` of names compares by spelling, and a
 component that compares by name declares the value's class. A token outside the grammar is a parse failure; one
 outside a facet (`refuse_idn`, `allow_parameters`, `types`, `suffixes`) is a constraint violation, the value being
-one.
+one. A parameter where `allow_parameters` is false is the facet's refusal whatever it holds: `ltr8-http` refuses it
+before reading it.
 
 **`boolean` is in that table** ([TSON-DATA] §5.5): the tokens `true` and `false`, case-sensitive, over the kernel's
 `!enum [true false]`. A typed position does not consult the form, so `!boolean "true"` and `!boolean true` are one

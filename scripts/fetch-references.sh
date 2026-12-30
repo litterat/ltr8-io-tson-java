@@ -65,7 +65,7 @@ ltr8-uuid-java cdec43097795969c16105e863479a6909e4729c7
 ltr8-bytes-java 5b3e320dd646947627661986f9099fd77244f136
 ltr8-jsonpointer-java e122c82fd8f291fe618102ef489bffa8e7c33edf
 ltr8-datetime-java 8d713810cd07f85fc24b3b8c3586b7f8d67ce165
-ltr8-http-java e1afbc15c593dd60e629c09da52cc32d4abcc3e4
+ltr8-http-java 8e90e611c05118152b1b4694d16e5140cdcaa9c1
 ltr8-internet-java e566c4f804edee853fc458bebe67bca01a619842
 ltr8-unicode-identifier-java 65dc53cfe59a0e05c683c66d7b9da9e59da37367
 LIBRARIES

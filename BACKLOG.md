@@ -608,8 +608,8 @@ made.
 - [ ] **A switch over a library's reason has no default arm.** Every `ltr8` library's reason and constraint enum says
   a minor version may add a constant and that a caller matching every one keeps a default arm, and each library is an
   `api` dependency a consumer may resolve newer. A refusal for a new reason then throws `MatchException` inside the
-  read's refusal, an internal error where a form error was due. The media range's switch has the arm; these do not:
-  `BytesTypeConstructor`, `MediaTypeDiagnostics` (the media type's), `MediaTypeTypeConstructor`,
+  read's refusal, an internal error where a form error was due. `MediaTypeDiagnostics`' two switches have the arm;
+  these do not: `BytesTypeConstructor`, `MediaTypeTypeConstructor`,
   `HostnameTypeConstructor`, `IriTypeConstructor`, `UriTypeConstructor`, `UriTemplateTypeConstructor`,
   `NumberRefusals`, `TemporalRefusal` (two of seven), the kernel's `IdentifierTypeConstructor`. Give each an arm
   wording the refusal by its reason and index.
@@ -623,13 +623,17 @@ made.
   - `ltr8-http-structuredfields`: RFC 9651's items, lists and dictionaries. The library has no format yet, and its
     values are structured, so what TSON type each becomes is to design.
 
+- [ ] **The `tson-java` skill's `references/api.md` describes the libraries' released `*Parser` classes.** This tree
+  reads through their `*Format`s (`MediaTypeFormat`, `UuidFormat`, `IntegerFormat`), which no release holds yet, so
+  the internet, http, uuid, datetime, bytes and number blocks name classes and options a consumer of this branch does
+  not have. Rewrite each block from the release that names its classes.
+
 - [ ] **Facets ahead of their format's options.** Each waits on a hub change, and is a change to one constructor when
   it lands.
   - `uuid_type.form`'s `COMPACT` and `BRACED` are refused as not implemented by `UuidTypeConstructor`: map `form` onto
     `UuidFormat`'s option, and word a brace's fault (ltr8-io/ltr8-uuid#62).
   - `refuse_relative`, `refuse_fragment` and `refuse_idn` reach `allowRelative`, `allowFragment` and `allowIdn`
-    inverted, and `allow_parameters` reaches an option that defaults on: pass each straight through once the options
-    are renamed (ltr8-io/ltr8-internet#80, ltr8-io/ltr8-http#56).
+    inverted: pass each straight through once the options are renamed (ltr8-io/ltr8-internet#80).
   - `decimal_type`'s `total_digits` and `fraction_digits` are judged by `DecimalTypeConstructor` beside the format:
     hand them to `DecimalFormat` once it counts a value's digits (ltr8-io/ltr8-number#74).
 

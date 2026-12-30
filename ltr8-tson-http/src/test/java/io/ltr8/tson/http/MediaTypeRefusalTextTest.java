@@ -50,9 +50,14 @@ class MediaTypeRefusalTextTest {
                     "\"text/hétml\" is not a media type: it has U+00E9 in its subtype, and a subtype is letters, "
                     + "digits and ! # $ & - ^ _ . + (RFC 6838 §4.2)",
                     "a media type"),
-            new Refusal(ANY, "text/html;a=1;A=2", AtomParseException.class,
+            new Refusal(TYPES, "text/html;a=1;A=2", AtomParseException.class,
                     "\"text/html;a=1;A=2\" is not a media type: it has the parameter \"a\" twice, and parameters are a map",
                     "a media type"),
+            // Where no parameter is admitted the library refuses one before it reads it, so its own fault goes unsaid.
+            new Refusal(ANY, "text/html;a=1;A=2", AtomValidationException.class,
+                    "\"text/html;a=1;A=2\" carries parameters, and this type admits a media type without them "
+                    + "(allow_parameters: false)",
+                    "a media type without parameters"),
             new Refusal(ANY, "text/plain;charset=utf-8", AtomValidationException.class,
                     "\"text/plain;charset=utf-8\" carries parameters, and this type admits a media type without them "
                     + "(allow_parameters: false)",
