@@ -47,7 +47,7 @@ public final class IriTypeConstructor extends AtomTypeConstructor<IriType, IriTy
     @Override
     public IriAtom construct(IriType definition) {
         IriFormat.Builder builder = IriFormat.builder().grammar(Iri.Grammar.IRI)
-                .allowRelative(!definition.refuseRelative()).allowFragment(!definition.refuseFragment())
+                .refuseRelative(definition.refuseRelative()).refuseFragment(definition.refuseFragment())
                 .readRefusal(Refusal.INSTANCE).writeRefusal(Refusal.INSTANCE);
         definition.schemes().ifPresent(builder::schemes);
         IriFormat format;
@@ -146,7 +146,16 @@ public final class IriTypeConstructor extends AtomTypeConstructor<IriType, IriTy
         @Override
         public RuntimeException syntax(CharSequence text, int from, int to, IriFormat format, Reason reason,
                 int index) {
-            return new AtomParseException(WrittenText.subject(text, from, to) + " is not a valid IRI (RFC 3987): it "
+            String subject = WrittenText.subject(text, from, to);
+            // A facet's refusal, and not the grammar's, is the type excluding a value that is one.
+            if (reason == Reason.MISSING_SCHEME) {
+                return new AtomValidationException(
+                        subject + " has no scheme, and the type requires one", "an RFC 3987 IRI");
+            }
+            if (reason == Reason.FRAGMENT) {
+                return new AtomValidationException(subject + " has a fragment, which the type refuses", "no fragment");
+            }
+            return new AtomParseException(subject + " is not a valid IRI (RFC 3987): it "
                     + IriDiagnostics.detail(text, from, to, format.grammar(), reason, index), "an IRI");
         }
 
@@ -163,8 +172,6 @@ public final class IriTypeConstructor extends AtomTypeConstructor<IriType, IriTy
             return switch (constraint) {
                 case MIN_LENGTH, MAX_LENGTH -> new IllegalStateException(constraint + " reached a reference's "
                         + "constraint refusal, which the library answers through length");
-                case ALLOW_RELATIVE -> new AtomValidationException(
-                        subject + " is a relative reference, and the type requires a scheme", "an RFC 3987 IRI");
                 case SCHEMES -> {
                     String admitted = "scheme one of (" + String.join(", ", format.schemes().orElseThrow()) + ")";
                     yield new AtomValidationException(schemeEnd < 0
@@ -172,8 +179,6 @@ public final class IriTypeConstructor extends AtomTypeConstructor<IriType, IriTy
                             : subject + " has scheme " + Quote.of(text.subSequence(from, schemeEnd).toString())
                                     + ", and the type admits " + admitted, admitted);
                 }
-                case ALLOW_FRAGMENT -> new AtomValidationException(subject + " has a fragment, which the type refuses",
-                        "no fragment");
             };
         }
 

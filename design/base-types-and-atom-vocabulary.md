@@ -128,8 +128,8 @@ three are string-class, and each states its `String` read, the text as written o
 string returns the text given, never a canonical spelling, so a `List<String>` of names compares by spelling, and a
 component that compares by name declares the value's class. A token outside the grammar is a parse failure; one
 outside a facet (`refuse_idn`, `refuse_parameters`, `types`, `suffixes`) is a constraint violation, the value being
-one. A parameter under `refuse_parameters` is the facet's refusal whatever it holds: `ltr8-http` refuses it before
-reading it.
+one. A text a `refuse_` facet excludes is that facet's refusal whatever else is wrong with it: the libraries judge
+the option where it stands in the grammar, before what follows, so the message says only what the facet says.
 
 **`boolean` is in that table** ([TSON-DATA] §5.5): the tokens `true` and `false`, case-sensitive, over the kernel's
 `!enum [true false]`. A typed position does not consult the form, so `!boolean "true"` and `!boolean true` are one
@@ -254,7 +254,7 @@ does narrow, such as a media type that must parse, is a type of its own.
   `meta.schema_reference`, read by the same `SchemaReference`, so no kernel declaration names `net` either and the
   IRI family is net.tn's alone. `schemes` is a member set of `net.scheme_name`
   values, so a scheme is held folded and two casings of one are a duplicate. `schemes`, `refuse_relative` and
-  `refuse_fragment` are options of `ltr8-internet`'s `IriReferenceParser` (the two flags negated), which compares a
+  `refuse_fragment` are options of `ltr8-internet`'s `IriFormat` under the same names, which compares a
   scheme without ASCII case (RFC 3986 §3.1) and judges them before the `text_type` facets the family keeps here,
   lengths then pattern; so a value breaking a facet of each reports the reference's. `UriTypeConstructor` words a
   character beyond US-ASCII from the library's `NON_ASCII` reason, which the URI grammar says before any other, so the
