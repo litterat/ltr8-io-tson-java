@@ -1197,7 +1197,7 @@ public final class AcceptSyntaxException { Reason reason(); int index(); String 
 ```
 
 `!media_type` reads through a `MediaTypeReader` bound to `HeldMediaTypes.COMMON` and the refusal of
-`ltr8-tson-http`'s own exceptions, its `allow_parameters`, `types` and `suffixes` facets the options of a
+`ltr8-tson-http`'s own exceptions, its `refuse_parameters`, `types` and `suffixes` facets the options of a
 `MediaTypeParser`; a schema's facet entries are judged at load by the rules `build()` refuses by. With functions that
 capture nothing and return values they hold, `HeldMediaTypes` among them, a parse allocates nothing on success or
 refusal, short of a second parameter.

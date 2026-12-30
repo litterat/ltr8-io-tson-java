@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.ltr8.tson.schema.atom.AtomParseException;
 import io.ltr8.tson.schema.atom.AtomTypeException;
-import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.schema.atom.AtomVocabulary;
 import io.ltr8.tson.schema.atom.RuntimeAtom;
 import java.util.List;
@@ -24,13 +23,13 @@ class HttpValueFormsTest {
 
     /** A token outside the atom's grammar is a resolver error, a value outside its value space a validation one (§5.2). */
     private static final Class<AtomParseException> FORM = AtomParseException.class;
-    private static final Class<AtomValidationException> CONSTRAINT = AtomValidationException.class;
 
     static Stream<Arguments> accepted() {
         return Stream.of(
                 accepts("media_type", "text/html", "text/html"),
                 accepts("media_type", "Application/LD+JSON", "Application/LD+JSON"),
                 accepts("media_type", "application/vnd.api+json", "application/vnd.api+json"),
+                accepts("media_type", "text/plain;charset=utf-8", "text/plain;charset=utf-8"),
                 accepts("media_range", "*/*", "*/*"),
                 accepts("media_range", "Text/*; Q=0.5", "Text/*; Q=0.5"),
                 accepts("media_range", "text/html;level=1;q=0", "text/html;level=1;q=0"),
@@ -42,7 +41,6 @@ class HttpValueFormsTest {
                 refuses("media_type", "text/h\u00E9tml", FORM),
                 refuses("media_type", "text/-html", FORM),
                 refuses("media_type", "text/*", FORM),
-                refuses("media_type", "text/plain;charset=utf-8", CONSTRAINT),
                 refuses("media_type", "text", FORM),
                 refuses("media_range", "*/html", FORM),
                 refuses("media_range", "text/*;q=2", FORM),

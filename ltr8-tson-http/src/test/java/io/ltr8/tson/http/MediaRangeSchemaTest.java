@@ -109,7 +109,7 @@ class MediaRangeSchemaTest {
         admits("type", "application/json");
         refuses("type: \"text/*\"", Diagnostic.Code.ATOM_FORM_INVALID, "is a media range");
         refuses("type: \"*/*\"", Diagnostic.Code.ATOM_FORM_INVALID, "is a media range");
-        refuses("type: \"text/html;q=0.5\"", Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION, "carries parameters");
+        admits("type", "text/html;q=0.5");
     }
 
     @Test
@@ -159,7 +159,7 @@ class MediaRangeSchemaTest {
         }
         refuses("renamed: \"text/html;q=2\"", Diagnostic.Code.ATOM_FORM_INVALID, "has the weight \"2\"");
         Map<String, String> bodies = Map.of(
-                "r => !media_range ^ { allow_parameters: false }", "unknown field 'allow_parameters'",
+                "r => !media_range ^ { refuse_parameters: true }", "unknown field 'refuse_parameters'",
                 "r => !media_range ^ { max_length: 64 }", "unknown field 'max_length'",
                 "r => !http.media_range_type { spec: \"https://www.rfc-editor.org/rfc/rfc7231\" }",
                 "'spec' is fixed on 'http.media_range_type'");

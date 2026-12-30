@@ -21,12 +21,13 @@ import org.junit.jupiter.api.Test;
 class MediaTypeRefusalTextTest {
 
     private static final MediaTypeAtom ANY = atom(MediaTypeType.UNCONSTRAINED);
-    private static final MediaTypeAtom TYPES = atom(true, List.of("Application", "text"), null);
-    private static final MediaTypeAtom SUFFIXES = atom(true, null, List.of("JSON", "xml"));
-    private static final MediaTypeAtom ALL = atom(false, List.of("application"), List.of("json"));
+    private static final MediaTypeAtom BARE = atom(true, null, null);
+    private static final MediaTypeAtom TYPES = atom(false, List.of("Application", "text"), null);
+    private static final MediaTypeAtom SUFFIXES = atom(false, null, List.of("JSON", "xml"));
+    private static final MediaTypeAtom ALL = atom(true, List.of("application"), List.of("json"));
 
-    private static MediaTypeAtom atom(boolean allowParameters, List<String> types, List<String> suffixes) {
-        return atom(new MediaTypeType(MediaTypeType.SPEC, allowParameters, Optional.ofNullable(types),
+    private static MediaTypeAtom atom(boolean refuseParameters, List<String> types, List<String> suffixes) {
+        return atom(new MediaTypeType(MediaTypeType.SPEC, refuseParameters, Optional.ofNullable(types),
                 Optional.ofNullable(suffixes)));
     }
 
@@ -50,17 +51,17 @@ class MediaTypeRefusalTextTest {
                     "\"text/hétml\" is not a media type: it has U+00E9 in its subtype, and a subtype is letters, "
                     + "digits and ! # $ & - ^ _ . + (RFC 6838 §4.2)",
                     "a media type"),
-            new Refusal(TYPES, "text/html;a=1;A=2", AtomParseException.class,
+            new Refusal(ANY, "text/html;a=1;A=2", AtomParseException.class,
                     "\"text/html;a=1;A=2\" is not a media type: it has the parameter \"a\" twice, and parameters are a map",
                     "a media type"),
             // Where no parameter is admitted the library refuses one before it reads it, so its own fault goes unsaid.
-            new Refusal(ANY, "text/html;a=1;A=2", AtomValidationException.class,
+            new Refusal(BARE, "text/html;a=1;A=2", AtomValidationException.class,
                     "\"text/html;a=1;A=2\" carries parameters, and this type admits a media type without them "
-                    + "(allow_parameters: false)",
+                    + "(refuse_parameters: true)",
                     "a media type without parameters"),
-            new Refusal(ANY, "text/plain;charset=utf-8", AtomValidationException.class,
+            new Refusal(BARE, "text/plain;charset=utf-8", AtomValidationException.class,
                     "\"text/plain;charset=utf-8\" carries parameters, and this type admits a media type without them "
-                    + "(allow_parameters: false)",
+                    + "(refuse_parameters: true)",
                     "a media type without parameters"),
             new Refusal(TYPES, "Image/PNG", AtomValidationException.class,
                     "\"Image/PNG\" has the type \"image\", which is not one of [Application, text]",
@@ -71,7 +72,7 @@ class MediaTypeRefusalTextTest {
                     "a media type with the suffix JSON, xml"),
             new Refusal(ALL, "text/plain;a=b", AtomValidationException.class,
                     "\"text/plain;a=b\" carries parameters, and this type admits a media type without them "
-                    + "(allow_parameters: false)",
+                    + "(refuse_parameters: true)",
                     "a media type without parameters"),
             new Refusal(ALL, "text/json", AtomValidationException.class,
                     "\"text/json\" has the type \"text\", which is not one of [application]",

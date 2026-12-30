@@ -22,10 +22,10 @@ class MediaTypeSchemaTest {
             !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
             !!import:"https://tson.io/2027/41/m/net.tn"
             !schema {
-              content_type => !http.media_type_type { allow_parameters: true }
+              kind => !http.media_type_type { refuse_parameters: true }
               json_type => !http.media_type_type { types: [application]  suffixes: [json] }
-              attachment => { data: bytes  type: media_type }
-              message => { body: text  content_type: content_type }
+              attachment => { data: bytes  type: kind }
+              message => { body: text  content_type: media_type }
               document => { type: json_type }
             }
             """.formatted(ID);
@@ -54,13 +54,13 @@ class MediaTypeSchemaTest {
     }
 
     @Test
-    void mediaTypeAdmitsNoParameters() {
+    void anInstanceMayRefuseParameters() {
         assertEquals(Diagnostic.Code.ATOM_CONSTRAINT_VIOLATION,
                 only(validate("!attachment { data: !bytes \"AA==\"  type: \"text/plain;charset=utf-8\" }")));
     }
 
     @Test
-    void anInstanceMayAdmitParameters() {
+    void mediaTypeAdmitsParameters() {
         assertEquals(List.of(), validate("!message { body: hi  content_type: \"text/plain; Charset=\\\"UTF-8\\\"\" }"));
         assertEquals("text/plain;charset=utf-8", tson().treeReader()
                 .read("!!import:\"" + ID + "\"\n!message { body: hi  content_type: \"text/plain; Charset=UTF-8\" }")
@@ -100,7 +100,10 @@ class MediaTypeSchemaTest {
                 !!import:"https://tson.io/2027/41/m/meta.tn"
                 !!import:"https://tson.io/2027/41/io/ltr8/test/libraries.tn"
                 !!import:"https://tson.io/2027/41/m/net.tn"
-                !schema { with_params => !media_type ^ { allow_parameters: true } }
+                !schema {
+                  bare => !media_type ^ { refuse_parameters: true }
+                  with_params => !bare ^ { refuse_parameters: false }
+                }
                 """));
     }
 

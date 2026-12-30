@@ -170,7 +170,7 @@ public final class AtomNarrowing {
     }
 
     /**
-     * A flag facet narrows one way, and its name says which: an {@code allow_} flag ({@code allow_parameters}) only
+     * A flag facet narrows one way, and its name says which: an {@code allow_} flag ({@code allow_missing_padding}) only
      * from true to false, a {@code refuse_} flag ({@code refuse_nan}) only from false to true.
      *
      * @throws IllegalArgumentException if {@code facet} is neither an {@code allow_} nor a {@code refuse_} flag

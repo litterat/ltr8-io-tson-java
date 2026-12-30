@@ -32,12 +32,12 @@ class MediaTypeTypeConstructorTest {
     private static final MediaTypeAtom UNCONSTRAINED =
             (MediaTypeAtom) TsonHttp.LIBRARY.atoms().constructors().instance("media_type");
 
-    private static final MediaTypeType PARAMETERS = facets(true, null, null);
-    private static final MediaTypeType TYPES = facets(true, List.of("Application", "text"), null);
-    private static final MediaTypeType SUFFIXES = facets(true, null, List.of("JSON", "xml"));
+    private static final MediaTypeType BARE = facets(true, null, null);
+    private static final MediaTypeType TYPES = facets(false, List.of("Application", "text"), null);
+    private static final MediaTypeType SUFFIXES = facets(false, null, List.of("JSON", "xml"));
 
-    private static MediaTypeType facets(boolean allowParameters, List<String> types, List<String> suffixes) {
-        return new MediaTypeType(MediaTypeType.SPEC, allowParameters, Optional.ofNullable(types),
+    private static MediaTypeType facets(boolean refuseParameters, List<String> types, List<String> suffixes) {
+        return new MediaTypeType(MediaTypeType.SPEC, refuseParameters, Optional.ofNullable(types),
                 Optional.ofNullable(suffixes));
     }
 
@@ -79,7 +79,7 @@ class MediaTypeTypeConstructorTest {
 
     @Test
     void theNaturalReadIsTheValueAndACommonOneIsTheInstanceHeld() {
-        RuntimeAtom<MediaTypeType, MediaType> any = atom(PARAMETERS);
+        RuntimeAtom<MediaTypeType, MediaType> any = atom(MediaTypeType.UNCONSTRAINED);
         MediaType read = any.read("TEXT/html; Charset=UTF-8");
         assertEquals("text/html;charset=utf-8", read.toString());
         MediaType json = UNCONSTRAINED.read("application/json");
@@ -90,7 +90,7 @@ class MediaTypeTypeConstructorTest {
     @Test
     void theNaturalWriteIsTheCanonicalText() {
         StringBuilder sink = new StringBuilder("t=");
-        atom(PARAMETERS).write(sink, value("Text/HTML; b=\"x y\"; A=1"));
+        atom(MediaTypeType.UNCONSTRAINED).write(sink, value("Text/HTML; b=\"x y\"; A=1"));
         assertEquals("t=text/html;a=1;b=\"x y\"", sink.toString());
     }
 
@@ -118,7 +118,7 @@ class MediaTypeTypeConstructorTest {
 
     @Test
     void aTextIsReadAndWrittenAsItIsWrittenOnceJudged() throws Throwable {
-        RuntimeAtom<MediaTypeType, MediaType> media = atom(PARAMETERS);
+        RuntimeAtom<MediaTypeType, MediaType> media = atom(MediaTypeType.UNCONSTRAINED);
         MethodHandle read = TextReads.bind(media, String.class);
         MethodHandle write = media.bindWriterTo(String.class);
         assertEquals(MethodType.methodType(String.class, CharSequence.class), read.type());
@@ -142,7 +142,7 @@ class MediaTypeTypeConstructorTest {
         MediaTypeType none = MediaTypeType.UNCONSTRAINED;
         List<Object[]> cases = List.of(new Object[] {none, "texthtml"}, new Object[] {none, "text/*"},
                 new Object[] {none, "text/hétml"}, new Object[] {none, "text/html;a=1;A=2"},
-                new Object[] {none, "text/plain;charset=utf-8"}, new Object[] {TYPES, "Image/PNG"},
+                new Object[] {BARE, "text/plain;charset=utf-8"}, new Object[] {TYPES, "Image/PNG"},
                 new Object[] {SUFFIXES, "Application/LD+YAML"}, new Object[] {none, "a/" + "b".repeat(1_100)});
         for (Object[] c : cases) {
             MediaTypeType definition = (MediaTypeType) c[0];
@@ -178,7 +178,7 @@ class MediaTypeTypeConstructorTest {
 
     @Test
     void aFacetIsRefusedOnWriteAndValidateInTheWordsOfAReadOfTheCanonicalText() throws Throwable {
-        List<Object[]> cases = List.of(new Object[] {MediaTypeType.UNCONSTRAINED, "Text/Plain; Charset=UTF-8"},
+        List<Object[]> cases = List.of(new Object[] {BARE, "Text/Plain; Charset=UTF-8"},
                 new Object[] {TYPES, "Image/PNG"}, new Object[] {SUFFIXES, "Application/LD+YAML"});
         for (Object[] c : cases) {
             MediaTypeType definition = (MediaTypeType) c[0];
@@ -203,24 +203,24 @@ class MediaTypeTypeConstructorTest {
      */
     @Test
     void aFacetNoMediaTypeMeetsIsAnInvariantBroken() {
-        assertThrows(IllegalStateException.class, () -> atom(facets(false, List.of(), null)));
-        assertThrows(IllegalStateException.class, () -> atom(facets(false, null, List.of("a+b"))));
-        for (MediaTypeType incoherent : List.of(facets(true, List.of(), null), facets(true, null, List.of()),
-                facets(true, List.of("*"), null), facets(true, null, List.of("-json")),
-                facets(true, null, List.of("json;")), facets(true, null, List.of("ld+json")))) {
+        assertThrows(IllegalStateException.class, () -> atom(facets(true, List.of(), null)));
+        assertThrows(IllegalStateException.class, () -> atom(facets(true, null, List.of("a+b"))));
+        for (MediaTypeType incoherent : List.of(facets(false, List.of(), null), facets(false, null, List.of()),
+                facets(false, List.of("*"), null), facets(false, null, List.of("-json")),
+                facets(false, null, List.of("json;")), facets(false, null, List.of("ld+json")))) {
             assertThrows(IllegalStateException.class, () -> atom(incoherent), incoherent::toString);
         }
     }
 
     @Test
     void theAtomHoldsTheDefinitionItWasBuiltFrom() {
-        MediaTypeType json = facets(true, List.of("application"), List.of("json"));
+        MediaTypeType json = facets(false, List.of("application"), List.of("json"));
         assertEquals(json, atom(json).definition());
     }
 
     @Test
     void twoSpellingsOfOneMediaTypeAreOneValue() {
-        RuntimeAtom<MediaTypeType, MediaType> media = atom(PARAMETERS);
+        RuntimeAtom<MediaTypeType, MediaType> media = atom(MediaTypeType.UNCONSTRAINED);
         assertEquals(media.identity(media.read("Text/HTML; Charset=UTF-8")),
                 media.identity(media.read("text/html;charset=\"utf-8\"")));
         assertEquals(media.identity(media.read("Text/HTML")), media.identity(media.read("text/html")));
