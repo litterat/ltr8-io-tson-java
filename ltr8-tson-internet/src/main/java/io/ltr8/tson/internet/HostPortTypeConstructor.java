@@ -14,6 +14,7 @@ import io.ltr8.tson.schema.atom.AtomTypeConstructor;
 import io.ltr8.tson.schema.atom.AtomValidationException;
 import io.ltr8.tson.schema.atom.RuntimeAtom;
 import io.ltr8.unicode.units.Quote;
+import java.util.Optional;
 
 /**
  * net.tn's {@code host_port_type} as the atom held in a definition's place: its natural type {@link HostPort}, written
@@ -25,9 +26,6 @@ public final class HostPortTypeConstructor
         extends AtomTypeConstructor<HostPortType, HostPortTypeConstructor.HostPortAtom> {
 
     private static final String EXPECTED = "a host and an optional port";
-
-    /** Throws the library's own exception, whose cause says which of a host's faults {@code HOST} stands for. */
-    private static final HostPortFormat REFUSING_IDN = HostPortFormat.builder().refuseIdn(true).build();
 
     private static final AtomMethods<HostPortAtom> METHODS = AtomMethods.stated(HostPortAtom.class)
             .atom(HostPortAtom.class, HostPort.class);
@@ -95,14 +93,14 @@ public final class HostPortTypeConstructor
 
         @Override
         public RuntimeException syntax(CharSequence text, int from, int to, HostPortFormat format, Reason reason,
-                int index) {
+                int index, Optional<HostSyntaxException.Reason> host) {
             String quoted = Quote.of(text, from, to);
             // A facet's refusal, and not the grammar's, is the type excluding a value that is one.
             if (reason == Reason.MISSING_PORT) {
                 return new AtomValidationException(quoted + " has no port, and this type requires one "
                         + "(refuse_no_port: true)", "a host and a port");
             }
-            if (reason == Reason.HOST && format.refuseIdn() && internationalized(text, from, to)) {
+            if (host.filter(fault -> fault == HostSyntaxException.Reason.INTERNATIONALIZED_LABEL).isPresent()) {
                 return new AtomValidationException(quoted + " has a host with an internationalized label, and this "
                         + "type admits only names of ASCII labels (refuse_idn: true)",
                         "a host with no internationalized label");
@@ -111,18 +109,7 @@ public final class HostPortTypeConstructor
             // of the whole host has no character, and its index is negative wherever the token lies.
             int within = index < 0 ? index : index - from;
             return new AtomParseException(quoted + " is not a host and port: it " + HostPortSyntaxException.detail(
-                    text.subSequence(from, to), 0, to - from, format.refuseIdn(), reason, within), EXPECTED);
-        }
-
-        /** Whether the host is refused for the label {@code refuse_idn} excludes: the refusal is handed no cause. */
-        private static boolean internationalized(CharSequence text, int from, int to) {
-            try {
-                REFUSING_IDN.readString(text, from, to);
-                return false;
-            } catch (HostPortSyntaxException refused) {
-                return refused.getCause() instanceof HostSyntaxException host
-                        && host.reason() == HostSyntaxException.Reason.INTERNATIONALIZED_LABEL;
-            }
+                    text.subSequence(from, to), 0, to - from, reason, within, host), EXPECTED);
         }
 
         @Override
@@ -137,8 +124,9 @@ public final class HostPortTypeConstructor
         }
 
         @Override
-        public RuntimeException syntax(CharSequence text, HostPortFormat format, Reason reason, int index) {
-            return syntax(text, 0, text.length(), format, reason, index);
+        public RuntimeException syntax(CharSequence text, HostPortFormat format, Reason reason, int index,
+                Optional<HostSyntaxException.Reason> host) {
+            return syntax(text, 0, text.length(), format, reason, index, host);
         }
 
         @Override
