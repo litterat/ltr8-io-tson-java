@@ -628,12 +628,9 @@ made.
   the internet, http, uuid, datetime, bytes and number blocks name classes and options a consumer of this branch does
   not have. Rewrite each block from the release that names its classes.
 
-- [ ] **Facets ahead of their format's options.** Each waits on a hub change, and is a change to one constructor when
-  it lands.
-  - `uuid_type.form`'s `COMPACT` and `BRACED` are refused as not implemented by `UuidTypeConstructor`: map `form` onto
-    `UuidFormat`'s option, and word a brace's fault (ltr8-io/ltr8-uuid#62).
-  - `decimal_type`'s `total_digits` and `fraction_digits` are judged by `DecimalTypeConstructor` beside the format:
-    hand them to `DecimalFormat` once it counts a value's digits (ltr8-io/ltr8-number#74).
+- [ ] **A facet ahead of its format's option.** `decimal_type`'s `total_digits` and `fraction_digits` are judged by
+  `DecimalTypeConstructor` beside the format: hand them to `DecimalFormat` once it counts a value's digits
+  (ltr8-io/ltr8-number#74).
 
 - [ ] **A language tag library (BCP 47), awaiting its name.** RFC 5646's tags and RFC 4647's matching, as
   `ltr8-language` or `ltr8-language-tag`. A valid tag, beyond a well-formed one, is judged against the IANA subtag

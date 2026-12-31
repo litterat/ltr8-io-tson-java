@@ -17,8 +17,8 @@ import java.util.stream.Collectors;
 
 /**
  * uuid.tn's {@code uuid_type} as the atom held in a definition's place: its natural type {@link UUID}, and the text as
- * written. The {@code variants} and {@code versions} facets are the format's options of those names; {@code versions}
- * admits only the variant in which a UUID has a version.
+ * written. The {@code form}, {@code variants} and {@code versions} facets are the format's options of those names;
+ * {@code versions} admits only the variant in which a UUID has a version.
  */
 public final class UuidTypeConstructor extends AtomTypeConstructor<UuidType, UuidTypeConstructor.UuidAtom> {
 
@@ -36,18 +36,11 @@ public final class UuidTypeConstructor extends AtomTypeConstructor<UuidType, Uui
                 .writes(String.class, (atom, sink, text) -> atom.format().write(sink, text));
     }
 
-    /**
-     * @throws UnsupportedOperationException for a {@code COMPACT} or {@code BRACED} form
-     * @throws IllegalStateException if {@code variants} and {@code versions} admit no UUID, which coherence refuses
-     */
+    /** @throws IllegalStateException if {@code variants} and {@code versions} admit no UUID, which coherence refuses */
     @Override
     public UuidAtom construct(UuidType definition) {
-        if (definition.form() != UuidType.Form.HYPHENATED) {
-            throw new UnsupportedOperationException("a uuid_type of form " + definition.form() + " is not "
-                    + "implemented: ltr8-uuid reads and writes RFC 9562's 36-character form only");
-        }
-        UuidFormat.Builder builder = UuidFormat.builder().readRefusal(Refusal.INSTANCE)
-                .writeRefusal(Refusal.INSTANCE);
+        UuidFormat.Builder builder = UuidFormat.builder().form(definition.form().form())
+                .readRefusal(Refusal.INSTANCE).writeRefusal(Refusal.INSTANCE);
         definition.variants().ifPresent(variants -> builder.variants(
                 variants.stream().map(UuidType.Variant::variant).toList()));
         definition.versions().ifPresent(builder::versions);
@@ -121,8 +114,12 @@ public final class UuidTypeConstructor extends AtomTypeConstructor<UuidType, Uui
         @Override
         public RuntimeException syntax(CharSequence text, int from, int to, UuidFormat format, Reason reason,
                 int index) {
-            return new AtomParseException(Quote.of(text, from, to)
-                    + " is not a valid UUID -- expected RFC 9562's 8-4-4-4-12 hex-and-hyphen form (§5.5)", "a UUID");
+            return new AtomParseException(Quote.of(text, from, to) + " is not a valid UUID -- expected "
+                    + switch (format.form()) {
+                        case HYPHENATED -> "RFC 9562's 8-4-4-4-12 hex-and-hyphen form (§5.5)";
+                        case COMPACT -> "RFC 9562's 32 hex digits with no hyphen (form: COMPACT)";
+                        case BRACED -> "RFC 9562's 8-4-4-4-12 hex-and-hyphen form inside { and } (form: BRACED)";
+                    }, "a UUID");
         }
 
         @Override

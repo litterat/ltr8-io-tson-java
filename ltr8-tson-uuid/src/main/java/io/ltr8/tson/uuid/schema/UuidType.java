@@ -61,7 +61,16 @@ public record UuidType(TypeChain chain,
      * picks a spelling and changes no value, so it is part of the type and no narrowing.
      */
     public enum Form {
-        HYPHENATED, COMPACT, BRACED
+        HYPHENATED, COMPACT, BRACED;
+
+        /** The form as {@code ltr8-uuid} names it. */
+        public UuidFormat.Form form() {
+            return switch (this) {
+                case HYPHENATED -> UuidFormat.Form.HYPHENATED;
+                case COMPACT -> UuidFormat.Form.COMPACT;
+                case BRACED -> UuidFormat.Form.BRACED;
+            };
+        }
     }
 
     /** uuid.tn's {@code uuid}, the unconstrained UUID, §5.5's {@code !uuid}. */

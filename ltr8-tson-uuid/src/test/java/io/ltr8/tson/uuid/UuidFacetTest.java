@@ -77,16 +77,25 @@ class UuidFacetTest {
     }
 
     @Test
-    void aFormOtherThanHyphenatedIsNotImplemented() {
-        for (String form : List.of("COMPACT", "BRACED")) {
-            List<Diagnostic> reported = processor().validateSchema(schema("uuid-form-" + form,
-                    "spelled => !uuid_type { form: " + form + " }"));
-            assertEquals(List.of(Diagnostic.Code.NOT_IMPLEMENTED), reported.stream().map(Diagnostic::code).toList(),
-                    reported::toString);
-            assertTrue(reported.getFirst().message().contains(form), reported.toString());
+    void aFormReadsItsOwnTextAndRefusesTheOtherTwo() {
+        String compact = V4.replace("-", "");
+        String braced = "{" + V4 + "}";
+        Tson tson = loaded("uuid-forms", """
+                hyphenated => !uuid_type { form: HYPHENATED }  compact => !uuid_type { form: COMPACT }
+                braced => !uuid_type { form: BRACED }
+                holder => { hyphenated?: hyphenated  compact?: compact  braced?: braced }""");
+        for (String field : List.of("hyphenated", "compact", "braced")) {
+            for (String text : List.of(V4, compact, braced)) {
+                List<Diagnostic> reported = read(tson, "uuid-forms", "!holder { " + field + ": \"" + text + "\" }");
+                boolean own = text.equals(switch (field) {
+                    case "hyphenated" -> V4;
+                    case "compact" -> compact;
+                    default -> braced;
+                });
+                assertEquals(own ? List.of() : List.of(Diagnostic.Code.ATOM_FORM_INVALID),
+                        reported.stream().map(Diagnostic::code).toList(), field + " " + text + " " + reported);
+            }
         }
-        assertEquals(List.of(), processor().validateSchema(schema("uuid-form-hyphenated",
-                "spelled => !uuid_type { form: HYPHENATED }")));
     }
 
     @Test
