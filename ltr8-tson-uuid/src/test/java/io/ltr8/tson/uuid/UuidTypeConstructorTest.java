@@ -19,6 +19,8 @@ import io.ltr8.tson.uuid.schema.UuidType;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodType;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -253,16 +255,35 @@ class UuidTypeConstructorTest {
                 .expected());
     }
 
-    /** {@code ltr8-uuid} reads and writes the 36-character form alone, so another form is a gap of this library. */
     @Test
-    void aFormOtherThanHyphenatedIsNotImplemented() {
-        for (UuidType.Form form : List.of(UuidType.Form.COMPACT, UuidType.Form.BRACED)) {
-            UnsupportedOperationException refused = assertThrows(UnsupportedOperationException.class,
-                    () -> atom(new UuidType(Optional.empty(), Optional.empty(), form)));
-            assertTrue(refused.getMessage().contains(form.name()), refused.getMessage());
+    void aFormReadsAndWritesItsOwnTextOfOneValue() {
+        UUID value = UUID.fromString(V4);
+        Map<UuidType.Form, String> texts = Map.of(UuidType.Form.HYPHENATED, V4,
+                UuidType.Form.COMPACT, V4.replace("-", ""), UuidType.Form.BRACED, "{" + V4 + "}");
+        for (UuidType.Form form : UuidType.Form.values()) {
+            UuidAtom atom = atom(new UuidType(Optional.empty(), Optional.empty(), form));
+            String own = texts.get(form);
+            assertEquals(value, atom.read(own), form.name());
+            assertEquals(value, atom.read(own.toUpperCase(Locale.ROOT)), form.name());
+            StringBuilder sink = new StringBuilder();
+            atom.write(sink, value);
+            assertEquals(own, sink.toString(), form.name());
+            for (UuidType.Form other : UuidType.Form.values()) {
+                if (other != form) {
+                    AtomParseException refused = assertThrows(AtomParseException.class,
+                            () -> atom.read(texts.get(other)), form + " reading " + other);
+                    assertTrue(form == UuidType.Form.HYPHENATED || refused.getMessage().contains("form: " + form),
+                            refused.getMessage());
+                }
+            }
         }
-        assertSame(UuidAtom.class, atom(new UuidType(Optional.empty(), Optional.empty(), UuidType.Form.HYPHENATED))
-                .getClass());
+    }
+
+    @Test
+    void aFormsFacetStillJudgesTheValue() {
+        UuidAtom braced = atom(new UuidType(Optional.empty(), Optional.of(List.of(7L)), UuidType.Form.BRACED));
+        assertEquals("version 7", assertThrows(AtomValidationException.class, () -> braced.read("{" + V4 + "}"))
+                .expected());
     }
 
     @Test

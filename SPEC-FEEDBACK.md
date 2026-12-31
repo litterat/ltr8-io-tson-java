@@ -1785,9 +1785,9 @@ document exchanged with a system that writes one of those can be neither read no
 **What is running.** `uuid_type` has `form?: uuid_form ~ HYPHENATED`, with `uuid_form => !enum [HYPHENATED COMPACT
 BRACED]`. It picks the one text a type reads and writes and changes no value, so equality is over the 128 bits
 whatever the form. Like `bytes_type`'s `encoding` it is no narrowing: another form is another instance, `!uuid_type {
-form: COMPACT }`, and a refinement may not state it. `COMPACT` and `BRACED` are declared and not built: a schema
-stating either is refused at load as not implemented, until `ltr8-uuid` reads them (ltr8-io/ltr8-uuid#62). A
-`urn:uuid:` is no form of this type: a URN is a type of its own.
+form: COMPACT }`, and a refinement may not state it. Each form reads its own text alone, a digit in either case, and
+writes lower case; the braced text is the curly braced GUID string of [MS-DTYP] §2.3.4.3. A `urn:uuid:` is no form of
+this type: a URN is a type of its own.
 
 **Suggested resolution.** `uuid.tn`'s document states the facet and its three forms: each reads its own form alone, in
 either case, and writes lower case.

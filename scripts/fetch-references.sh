@@ -61,7 +61,7 @@ while read -r library pin; do
   fetch_pinned "$library" "https://github.com/ltr8-io/$library" "$pin" </dev/null
 done <<'LIBRARIES'
 ltr8-number-java d93bcb9de60c57e2b0be8d4df21585b4c79d3d95
-ltr8-uuid-java cdec43097795969c16105e863479a6909e4729c7
+ltr8-uuid-java 2d7f29561d247b778300dc5529207ae6198d871f
 ltr8-bytes-java 5b3e320dd646947627661986f9099fd77244f136
 ltr8-jsonpointer-java e122c82fd8f291fe618102ef489bffa8e7c33edf
 ltr8-datetime-java 8d713810cd07f85fc24b3b8c3586b7f8d67ce165
