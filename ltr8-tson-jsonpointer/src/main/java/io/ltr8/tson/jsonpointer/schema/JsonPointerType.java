@@ -62,11 +62,11 @@ public record JsonPointerType(TypeChain chain,
             };
         }
 
-        /** The greatest {@code max_length} the format takes, which its library states and does not expose. */
+        /** The greatest {@code max_length} the format takes. */
         public long greatestLength() {
             return switch (this) {
-                case TEXT -> 8_192;
-                case FRAGMENT -> 65_536;
+                case TEXT -> JsonPointerFormat.STANDARD.maxLengthCeiling();
+                case FRAGMENT -> JsonPointerFormat.FRAGMENT.maxLengthCeiling();
             };
         }
     }

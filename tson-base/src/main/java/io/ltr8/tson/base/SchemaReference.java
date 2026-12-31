@@ -81,7 +81,7 @@ public final class SchemaReference {
                                 syntax.index()));
                 case IriConstraintException length -> new LimitExceededException("a schema reference longer than "
                         + "this processor reads (" + length.bound() + " code points); the document is not being "
-                        + "judged", length.bound(), "at most " + length.bound() + " code points",
+                        + "judged", Math.toIntExact(length.bound()), "at most " + length.bound() + " code points",
                         "more than " + length.bound() + " code points", null);
             };
         }
