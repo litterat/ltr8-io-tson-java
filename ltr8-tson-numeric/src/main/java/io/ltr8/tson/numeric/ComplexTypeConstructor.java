@@ -133,7 +133,7 @@ public final class ComplexTypeConstructor
         }
 
         @Override
-        public RuntimeException limit(CharSequence text, ComplexFormat format, Limit limit, long bound) {
+        public RuntimeException limit(CharSequence text, ComplexFormat format, Limit limit, long bound, int index) {
             return limit(limit, bound);
         }
 

@@ -60,14 +60,14 @@ fetch_pinned ltr8-io-tson-test-suite "$SUITE_REPO" "$SUITE_PIN"
 while read -r library pin; do
   fetch_pinned "$library" "https://github.com/ltr8-io/$library" "$pin" </dev/null
 done <<'LIBRARIES'
-ltr8-number-java d93bcb9de60c57e2b0be8d4df21585b4c79d3d95
-ltr8-uuid-java 2d7f29561d247b778300dc5529207ae6198d871f
-ltr8-bytes-java 5b3e320dd646947627661986f9099fd77244f136
-ltr8-jsonpointer-java e122c82fd8f291fe618102ef489bffa8e7c33edf
-ltr8-datetime-java 8d713810cd07f85fc24b3b8c3586b7f8d67ce165
-ltr8-http-java 8e90e611c05118152b1b4694d16e5140cdcaa9c1
-ltr8-internet-java 0b281c2b1ea2b4233ab32068dde50724eb3a7015
-ltr8-unicode-identifier-java 65dc53cfe59a0e05c683c66d7b9da9e59da37367
+ltr8-number-java 7f0b2599b94e875d0de7c733b80954ebaee3a8bd
+ltr8-uuid-java 40f1c1785ea18a7a66a2d698d94ac8072a68068b
+ltr8-bytes-java e0a3f3c5679dafe1a4c09800cf6fca3ccf0ff389
+ltr8-jsonpointer-java 4d205e9b6700c07fad06d3edb953b307a27f8536
+ltr8-datetime-java 89e7e8a60569863427d907c4dc72810ce8210587
+ltr8-http-java 95c45dae08af50b7ad0af2bd818a74d122871bf2
+ltr8-internet-java 42d9c4108dd9ff54a6d744884460ef4b4a62fc5f
+ltr8-unicode-identifier-java 03536f131684f9ba80e38531819406d539e61071
 LIBRARIES
 
 echo

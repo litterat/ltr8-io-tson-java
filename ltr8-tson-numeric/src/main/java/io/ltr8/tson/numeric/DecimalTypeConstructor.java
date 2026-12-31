@@ -214,7 +214,7 @@ public final class DecimalTypeConstructor
         }
 
         @Override
-        public RuntimeException limit(CharSequence text, DecimalFormat format, Limit limit, long bound) {
+        public RuntimeException limit(CharSequence text, DecimalFormat format, Limit limit, long bound, int index) {
             return limit(limit, bound);
         }
 

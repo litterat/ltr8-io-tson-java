@@ -30,8 +30,8 @@ public final class IdentifierTypeConstructor
     /** The one grammar {@code expected} fragment this reports, per {@code AtomTypeException}'s vocabulary. */
     private static final String EXPECTED = "an identifier";
 
-    /** The library's greatest {@code maxLength}, of the value: a name is not bounded short of it here. */
-    private static final int MAX_LENGTH = 2_048;
+    /** A name is not bounded short of the library's ceiling here. */
+    private static final long MAX_LENGTH = IdentifierFormat.STANDARD.maxLengthCeiling();
 
     private static final AtomMethods<IdentifierAtom> METHODS = AtomMethods.stated(IdentifierAtom.class)
             .atom(IdentifierAtom.class, String.class);
